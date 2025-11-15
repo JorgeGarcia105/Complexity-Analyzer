@@ -1,0 +1,20 @@
+ALGORITMO BFS(grafo, inicio)
+INICIO
+    visitado <- ARREGLO[tam_grafo] // Inicializado en FALSO
+    cola <- COLA_VACIA
+    
+    visitado[inicio] <- VERDADERO
+    ENCOLAR(cola, inicio)
+    
+    MIENTRAS NO ESTA_VACIA(cola) HACER
+        nodo <- DESENCOLAR(cola)
+        ESCRIBIR nodo
+        
+        PARA CADA vecino EN grafo[nodo] HACER
+            SI NO visitado[vecino] ENTONCES
+                visitado[vecino] <- VERDADERO
+                ENCOLAR(cola, vecino)
+            FIN_SI
+        FIN_PARA
+    FIN_MIENTRAS
+FIN

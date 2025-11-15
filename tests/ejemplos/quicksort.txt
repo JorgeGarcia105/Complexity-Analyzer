@@ -1,0 +1,27 @@
+ALGORITMO QuickSort(A, bajo, alto)
+INICIO
+    SI bajo < alto ENTONCES
+        // Particionar el arreglo
+        pivote <- A[alto]
+        i <- bajo - 1
+        
+        PARA j <- bajo HASTA alto - 1 HACER
+            SI A[j] <= pivote ENTONCES
+                i <- i + 1
+                temp <- A[i]
+                A[i] <- A[j]
+                A[j] <- temp
+            FIN_SI
+        FIN_PARA
+        
+        // Colocar el pivote en su posición
+        temp <- A[i + 1]
+        A[i + 1] <- A[alto]
+        A[alto] <- temp
+        pos_pivote <- i + 1
+        
+        // Dividir y conquistar
+        LLAMAR QuickSort(A, bajo, pos_pivote - 1)
+        LLAMAR QuickSort(A, pos_pivote + 1, alto)
+    FIN_SI
+FIN

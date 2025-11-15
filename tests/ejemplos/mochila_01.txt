@@ -1,0 +1,30 @@
+ALGORITMO Mochila_01(pesos, valores, n, capacidad)
+INICIO
+    // Crear tabla DP de (n+1) x (capacidad+1)
+    dp <- MATRIZ[n+1][capacidad+1]
+    
+    // Inicializar primera fila y columna en 0
+    PARA i <- 0 HASTA n HACER
+        dp[i][0] <- 0
+    FIN_PARA
+    
+    PARA w <- 0 HASTA capacidad HACER
+        dp[0][w] <- 0
+    FIN_PARA
+    
+    // Llenar la tabla
+    PARA i <- 1 HASTA n HACER
+        PARA w <- 1 HASTA capacidad HACER
+            SI pesos[i-1] <= w ENTONCES
+                // Tomar máximo entre incluir o no incluir el item
+                incluir <- valores[i-1] + dp[i-1][w - pesos[i-1]]
+                no_incluir <- dp[i-1][w]
+                dp[i][w] <- MAX(incluir, no_incluir)
+            SINO
+                dp[i][w] <- dp[i-1][w]
+            FIN_SI
+        FIN_PARA
+    FIN_PARA
+    
+    RETORNAR dp[n][capacidad]
+FIN

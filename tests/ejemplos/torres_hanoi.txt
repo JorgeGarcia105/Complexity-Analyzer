@@ -1,0 +1,13 @@
+ALGORITMO Torres_Hanoi(n, origen, destino, auxiliar)
+INICIO
+    SI n > 0 ENTONCES
+        // Mover n-1 discos de origen a auxiliar usando destino
+        LLAMAR Torres_Hanoi(n-1, origen, auxiliar, destino)
+        
+        // Mover el disco n de origen a destino
+        ESCRIBIR "Mover disco " + n + " de " + origen + " a " + destino
+        
+        // Mover n-1 discos de auxiliar a destino usando origen
+        LLAMAR Torres_Hanoi(n-1, auxiliar, destino, origen)
+    FIN_SI
+FIN

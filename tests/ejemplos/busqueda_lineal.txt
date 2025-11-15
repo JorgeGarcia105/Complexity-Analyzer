@@ -1,0 +1,5 @@
+ALGORITMO busqueda_lineal
+INICIO
+PARA i DESDE 0 HASTA n HACER
+SI arreglo[i] = objetivo ENTONCES RETORNAR i
+FIN

@@ -1,0 +1,8 @@
+ALGORITMO merge_sort
+INICIO
+SI n <= 1 ENTONCES RETORNAR arreglo
+DIVIDIR arreglo en dos mitades
+LLAMAR merge_sort para cada mitad
+COMBINAR sublistas ordenadas
+RETORNAR arreglo ordenado
+FIN

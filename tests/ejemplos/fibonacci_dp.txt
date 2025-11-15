@@ -1,0 +1,18 @@
+ALGORITMO Fibonacci_DP(n)
+INICIO
+    SI n <= 1 ENTONCES
+        RETORNAR n
+    FIN_SI
+    
+    // Crear tabla de memorización
+    fib <- ARREGLO[n+1]
+    fib[0] <- 0
+    fib[1] <- 1
+    
+    // Llenar la tabla de abajo hacia arriba
+    PARA i <- 2 HASTA n HACER
+        fib[i] <- fib[i-1] + fib[i-2]
+    FIN_PARA
+    
+    RETORNAR fib[n]
+FIN

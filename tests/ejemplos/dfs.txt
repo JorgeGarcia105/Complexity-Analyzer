@@ -1,0 +1,11 @@
+ALGORITMO DFS(grafo, nodo, visitado)
+INICIO
+    visitado[nodo] <- VERDADERO
+    ESCRIBIR nodo
+    
+    PARA CADA vecino EN grafo[nodo] HACER
+        SI NO visitado[vecino] ENTONCES
+            LLAMAR DFS(grafo, vecino, visitado)
+        FIN_SI
+    FIN_PARA
+FIN

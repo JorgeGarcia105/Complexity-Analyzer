@@ -1,0 +1,8 @@
+ALGORITMO Fibonacci_Recursivo(n)
+INICIO
+    SI n <= 1 ENTONCES
+        RETORNAR n
+    SINO
+        RETORNAR LLAMAR Fibonacci_Recursivo(n-1) + LLAMAR Fibonacci_Recursivo(n-2)
+    FIN_SI
+FIN

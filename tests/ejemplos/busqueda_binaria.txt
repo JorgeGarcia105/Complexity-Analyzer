@@ -1,0 +1,10 @@
+ALGORITMO busqueda_binaria
+INICIO
+inicio <- 0
+fin <- n-1
+MIENTRAS inicio <= fin HACER
+    medio <- (inicio + fin) / 2
+    SI arreglo[medio] = objetivo ENTONCES RETORNAR medio
+    SI arreglo[medio] < objetivo ENTONCES inicio <- medio + 1
+    SINO fin <- medio - 1
+FIN

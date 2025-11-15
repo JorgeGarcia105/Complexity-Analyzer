@@ -1,0 +1,5 @@
+ALGORITMO factorial
+INICIO
+SI n = 0 ENTONCES RETORNAR 1
+RETORNAR n * LLAMAR factorial(n-1)
+FIN

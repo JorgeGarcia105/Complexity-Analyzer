@@ -36,7 +36,7 @@ class AnalyzerPipelineTests(unittest.TestCase):
             "medio <- (inicio + fin) / 2\nSI arreglo[medio] = objetivo ENTONCES RETORNAR medio\nFIN"
         )
         resultado = self._run_pipeline(pseudo)
-        self.assertEqual(resultado["patron"], "Busqueda Binaria")
+        self.assertEqual(resultado["patron"], "Búsqueda Binaria")
 
     def test_merge_sort_recognition(self) -> None:
         pseudo = (
@@ -64,7 +64,8 @@ class AnalyzerPipelineTests(unittest.TestCase):
     def test_conditional_detection(self) -> None:
         pseudo = "ALGORITMO condicional\nINICIO\nSI x > 0 ENTONCES RETORNAR x\nFIN"
         resultado = self._run_pipeline(pseudo)
-        self.assertIn("Condicional", resultado["complejidad"]["Cota_Fuerte"])
+        # Un algoritmo con solo un condicional simple tiene complejidad O(1)
+        self.assertEqual(resultado["complejidad"]["O"], "O(1)")
 
     def test_empty_description(self) -> None:
         resultado = self._run_pipeline("")

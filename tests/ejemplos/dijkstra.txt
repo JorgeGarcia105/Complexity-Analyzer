@@ -1,0 +1,40 @@
+ALGORITMO Dijkstra(Grafo, origen)
+// Encuentra el camino más corto desde un nodo origen a todos los demás
+// Usa una cola de prioridad para seleccionar el nodo con menor distancia
+ENTRADA: Grafo (lista de adyacencia con pesos), origen (nodo inicial)
+SALIDA: distancias[] (distancia mínima desde origen a cada nodo)
+
+INICIO
+    n <- número de nodos en Grafo
+    
+    // Inicializar distancias
+    PARA cada nodo v en Grafo HACER
+        distancias[v] <- INFINITO
+        visitado[v] <- FALSO
+    FIN_PARA
+    distancias[origen] <- 0
+    
+    // Cola de prioridad (min-heap)
+    cola <- nueva ColaPrioridad()
+    INSERTAR cola (origen, 0)
+    
+    MIENTRAS cola no esté vacía HACER
+        u <- EXTRAER_MINIMO(cola)
+        
+        SI visitado[u] = VERDADERO ENTONCES
+            CONTINUAR
+        FIN_SI
+        visitado[u] <- VERDADERO
+        
+        // Relajar aristas
+        PARA cada vecino v de u HACER
+            peso <- peso_arista(u, v)
+            SI distancias[u] + peso < distancias[v] ENTONCES
+                distancias[v] <- distancias[u] + peso
+                INSERTAR cola (v, distancias[v])
+            FIN_SI
+        FIN_PARA
+    FIN_MIENTRAS
+    
+    RETORNAR distancias
+FIN

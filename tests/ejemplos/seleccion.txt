@@ -1,0 +1,23 @@
+ALGORITMO Seleccion(A, n)
+// Ordena un arreglo usando el método de selección
+// Encuentra el mínimo y lo coloca en su posición correcta
+ENTRADA: A (arreglo de enteros), n (tamaño del arreglo)
+SALIDA: A ordenado de menor a mayor
+
+INICIO
+    PARA i <- 0 HASTA n-2 HACER
+        min_idx <- i
+        PARA j <- i+1 HASTA n-1 HACER
+            SI A[j] < A[min_idx] ENTONCES
+                min_idx <- j
+            FIN_SI
+        FIN_PARA
+        // Intercambiar A[i] con A[min_idx]
+        SI min_idx != i ENTONCES
+            temp <- A[i]
+            A[i] <- A[min_idx]
+            A[min_idx] <- temp
+        FIN_SI
+    FIN_PARA
+    RETORNAR A
+FIN

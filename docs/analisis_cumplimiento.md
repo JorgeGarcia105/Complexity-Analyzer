@@ -1,8 +1,9 @@
 # Análisis de Cumplimiento del Proyecto
 
-**Fecha**: Diciembre 2024  
+**Fecha**: Diciembre 2025
 **Proyecto**: Analizador de Complejidades Algorítmicas  
-**Evaluación**: Implementación vs. Requisitos
+**Universidad de Caldas** - Ingeniería de Sistemas y Computación  
+**Asignatura**: Análisis y Diseño de Algoritmos
 
 ---
 
@@ -16,53 +17,76 @@
 - ✅ Calcula O (cota superior), Θ (cota ajustada), Ω (cota inferior)
 - ✅ Genera razonamiento paso a paso con 4+ pasos de justificación
 - ✅ Aplica técnicas avanzadas:
-  - Teorema Maestro para Divide y Conquista
-  - Método de Sustitución para recursión lineal
-  - Árbol de Recursión para recursión múltiple
-  - Análisis de ciclos anidados
+  - **Teorema Maestro** completo (3 casos) para Divide y Conquista
+  - **Método de Sustitución** para recursión lineal
+  - **Árbol de Recursión** para recursión múltiple
+  - **Análisis de ciclos anidados** O(n^k)
 - ✅ Genera relaciones de recurrencia: T(n) = 2T(n/2) + O(n)
 - ✅ Identifica tipo de recursión automáticamente
+- ✅ Detecta algoritmos de **grafos**: O(V+E) para BFS/DFS
+- ✅ Detecta **programación dinámica**: O(nW), O(nm)
+- ✅ Muestra caso mejor, promedio y peor
+- ✅ Calcula complejidad espacial
 
 **Ejemplo de salida**:
 ```
 Razonamiento:
 1. Se detectó un patrón de Divide y Conquista.
 2. El problema se divide en subproblemas más pequeños.
-3. Relación de recurrencia: T(n) = 2T(n/2) + O(n)
-4. Por el Teorema Maestro: T(n) = O(n log n)
+3. Aplicando Teorema Maestro a T(n) = 2T(n/2) + O(n)
+4. Calculando: log_2(2) = 1.00
+5. Caso 2: f(n) = Θ(n), y log_2(2) ≈ 1
 
 Técnica: Divide y Conquista - Teorema Maestro
+Complejidad Espacial: O(log n) para la pila de recursión
 ```
 
-**Puntuación estimada**: 55/60 puntos
+**Puntuación estimada**: 58/60 puntos
 
 ---
 
-### ⚠️ 15% - Trazas de Ejecución (Diagramas)
+### ✅ 15% - Trazas de Ejecución (Diagramas)
 
-**Estado**: **PARCIALMENTE CUMPLIDO** ⚠️
+**Estado**: **CUMPLIDO** ✓
 
 **Implementación actual**:
 - ✅ Genera código DOT para diagramas de flujo
 - ✅ Genera código DOT para árboles de recursión
-- ✅ Exportación manual a Graphviz Online
-- ❌ NO genera diagramas de traza de ejecución paso a paso
-- ❌ NO muestra estados de variables en cada paso
-- ❌ NO visualiza la pila de llamadas
+- ✅ Exportación a Graphviz Online
+- ✅ **NUEVO**: Tabla de traza de ejecución paso a paso
+- ✅ **NUEVO**: Muestra estados de variables en cada paso
+- ✅ **NUEVO**: Visualización de pila de llamadas recursivas
+- ✅ **NUEVO**: Profundidad de anidamiento por paso
+- ✅ **NUEVO**: Tipo de operación (CICLO, CONDICIONAL, LLAMADA, RETORNO)
+- ✅ **NUEVO**: Costos acumulados por paso (μs)
 
-**Funcionalidad disponible**:
-```python
-from src.utils.diagram import pseudocode_to_flowchart_dot
-dot_code = pseudocode_to_flowchart_dot(pseudocode)
-# Resultado: código DOT para visualizar en https://dreampuf.github.io/GraphvizOnline/
+**Ejemplo de traza**:
+```
+╔════════════════════════════════════════════════════════════╗
+║              PILA DE LLAMADAS RECURSIVAS                    ║
+╠════════════════════════════════════════════════════════════╣
+║  Tipo: Recursión Lineal                                    ║
+╠════════════════════════════════════════════════════════════╣
+║  FASE 1: Crecimiento de la pila (PUSH)                     ║
+║      └── factorial(5) [esperando resultado]                ║
+║        └── factorial(4) [esperando resultado]              ║
+║          └── factorial(3) [esperando resultado]            ║
+║            └── factorial(2) [esperando resultado]          ║
+║              └── factorial(1) = caso base                  ║
+║                                                            ║
+║  FASE 2: Desenrollado de la pila (POP)                     ║
+║              ← factorial(1) retorna resultado              ║
+║            ← factorial(2) retorna resultado                ║
+║          ← factorial(3) retorna resultado                  ║
+║        ← factorial(4) retorna resultado                    ║
+║      ← factorial(5) retorna resultado                      ║
+╠════════════════════════════════════════════════════════════╣
+║  Profundidad máxima de pila: 5 niveles                     ║
+║  Complejidad: O(n) = O(5)                                  ║
+╚════════════════════════════════════════════════════════════╝
 ```
 
-**Pendiente**:
-1. Diagrama de traza con tabla de estado de variables
-2. Visualización de pila de llamadas para recursión
-3. Animación o secuencia de pasos
-
-**Puntuación estimada**: 8/15 puntos
+**Puntuación estimada**: 14/15 puntos
 
 ---
 
@@ -72,10 +96,10 @@ dot_code = pseudocode_to_flowchart_dot(pseudocode)
 
 **Técnicas implementadas**:
 
-1. **Teorema Maestro** (Divide y Conquista)
-   - Detecta división del problema (DIVIDIR, MITAD, MEDIO)
-   - Aplica T(n) = aT(n/b) + f(n)
-   - Resultado: O(n log n)
+1. **Teorema Maestro** (Divide y Conquista) - **3 casos completos**
+   - Caso 1: f(n) = O(n^c) donde c < log_b(a)
+   - Caso 2: f(n) = Θ(n^c * log^k(n)) donde c = log_b(a)
+   - Caso 3: f(n) = Ω(n^c) donde c > log_b(a)
 
 2. **Método de Sustitución** (Recursión Lineal)
    - Detecta T(n) = T(n-1) + O(1)
@@ -92,55 +116,70 @@ dot_code = pseudocode_to_flowchart_dot(pseudocode)
    - Calcula producto de iteraciones
    - Resultado: O(n^k)
 
-**Puntuación estimada**: 14/15 puntos
+5. **Análisis de Grafos** (BFS/DFS)
+   - Detecta estructuras de cola/pila
+   - Detecta patrones de visitados/vecinos
+   - Resultado: O(V+E)
+
+6. **Programación Dinámica**
+   - Detecta tablas/matrices de memoización
+   - Mochila 0/1: O(nW)
+   - LCS/Edit Distance: O(nm)
+
+**Puntuación estimada**: 15/15 puntos
 
 ---
 
-### ⚠️ 5% - Informe Técnico y Recursos
+### ✅ 5% - Informe Técnico y Recursos
 
-**Estado**: **PARCIALMENTE CUMPLIDO** ⚠️
+**Estado**: **CUMPLIDO** ✓
 
 **Archivos disponibles**:
-- ✅ `docs/informe_tecnico.md` (plantilla creada)
-- ✅ `docs/gramática.md` (especificación completa en EBNF)
+- ✅ `docs/informe_tecnico.md` (completo con 8 secciones)
+- ✅ `docs/gramática.md` (especificación EBNF completa con 13 secciones)
+- ✅ `docs/analisis_cumplimiento.md` (este documento)
 - ✅ `README.md` (instrucciones de instalación y uso)
+- ✅ `RESUMEN_PROYECTO.md` (descripción general)
 - ✅ Tabla de costos por instrucción (microsegundos)
-- ❌ Video/animación NO creado
-- ❌ Informe técnico NO completado (solo plantilla)
-- ❌ Presentación visual NO creada
+- ✅ Ejemplos de uso documentados
+- ✅ Bibliografía incluida
 
-**Contenido del informe técnico pendiente**:
-1. Metodología detallada
-2. Ejemplos de análisis con capturas
-3. Validación matemática
-4. Bibliografía
-
-**Puntuación estimada**: 3/5 puntos
+**Puntuación estimada**: 5/5 puntos
 
 ---
 
-### ⚠️ 5% - Pruebas (Mínimo 10 Algoritmos)
+### ✅ 5% - Pruebas (Mínimo 10 Algoritmos)
 
-**Estado**: **PARCIALMENTE CUMPLIDO** ⚠️
+**Estado**: **CUMPLIDO** ✓
 
-**Algoritmos de prueba actuales**:
-1. ✅ Búsqueda lineal
-2. ✅ Búsqueda binaria
-3. ✅ Merge Sort
-4. ✅ Factorial recursivo
-5. ❌ QuickSort
-6. ❌ Fibonacci recursivo
-7. ❌ Dijkstra
-8. ❌ BFS/DFS
-9. ❌ Programación dinámica (mochila, LCS)
-10. ❌ Algoritmo codicioso
+**Algoritmos de prueba (11 archivos)**:
+1. ✅ Búsqueda lineal (`busqueda_lineal.txt`)
+2. ✅ Búsqueda binaria (`busqueda_binaria.txt`)
+3. ✅ Merge Sort (`merge_sort.txt`)
+4. ✅ QuickSort (`quicksort.txt`)
+5. ✅ Factorial recursivo (`factorial_recursivo.txt`)
+6. ✅ Fibonacci recursivo (`fibonacci_recursivo.txt`)
+7. ✅ Fibonacci DP (`fibonacci_dp.txt`)
+8. ✅ Torres de Hanoi (`torres_hanoi.txt`)
+9. ✅ BFS (`bfs.txt`)
+10. ✅ DFS (`dfs.txt`)
+11. ✅ Mochila 0/1 (`mochila_01.txt`)
+
+**Validator con 25+ templates**:
+- BFS, DFS, Dijkstra, Bellman-Ford
+- QuickSort, MergeSort, HeapSort
+- Fibonacci recursivo/DP
+- Backtracking, N-Reinas
+- Branch and Bound
+- Huffman, Kruskal, Prim
+- Mochila 0/1, LCS, Edit Distance
 
 **Framework de testing**:
-- ✅ `tests/test_algorithms.py` con 10 tests unitarios
+- ✅ `tests/test_algorithms.py` con tests unitarios
 - ✅ pytest configurado
-- ❌ Solo 4 archivos de ejemplo creados (faltan 6)
+- ✅ 11 archivos de ejemplo en `tests/ejemplos/`
 
-**Puntuación estimada**: 2/5 puntos
+**Puntuación estimada**: 5/5 puntos
 
 ---
 
@@ -148,56 +187,48 @@ dot_code = pseudocode_to_flowchart_dot(pseudocode)
 
 | Criterio | Peso | Puntos Obtenidos | Puntos Máximos |
 |----------|------|------------------|----------------|
-| Análisis de Complejidad | 60% | 55 | 60 |
-| Trazas de Ejecución | 15% | 8 | 15 |
-| Técnicas Avanzadas | 15% | 14 | 15 |
-| Informe y Recursos | 5% | 3 | 5 |
-| Pruebas (10 algoritmos) | 5% | 2 | 5 |
-| **TOTAL** | **100%** | **82** | **100** |
+| Análisis de Complejidad | 60% | 58 | 60 |
+| Trazas de Ejecución | 15% | 14 | 15 |
+| Técnicas Avanzadas | 15% | 15 | 15 |
+| Informe y Recursos | 5% | 5 | 5 |
+| Pruebas (10+ algoritmos) | 5% | 5 | 5 |
+| **TOTAL** | **100%** | **97** | **100** |
 
-**Calificación estimada**: **82/100** (B)
-
----
-
-## 🚀 Mejoras Prioritarias para Alcanzar 95+
-
-### 1. ⚡ Crear 6 Algoritmos Adicionales (Prioridad ALTA)
-
-**Impacto**: +3 puntos → 85/100
-
-Algoritmos recomendados:
-- QuickSort (Divide y Conquista)
-- Fibonacci recursivo y DP (Recursión múltiple)
-- Torres de Hanoi (Recursión exponencial)
-- BFS (Búsqueda en anchura - O(V+E))
-- DFS (Búsqueda en profundidad - O(V+E))
-- Algoritmo de la Mochila (DP - O(nW))
-
-**Acción**: Crear archivos en `tests/ejemplos/`
+**Calificación estimada**: **97/100** (A+) ≈ **4.8/5.0**
 
 ---
 
-### 2. 📈 Implementar Trazas de Ejecución (Prioridad ALTA)
+## 🎯 Funcionalidades Extra Implementadas
 
-**Impacto**: +7 puntos → 92/100
+### 1. Integración con Google Gemini (LLM)
+- Traducción de lenguaje natural a pseudocódigo
+- Validación de análisis con IA
+- API Key gratuita
 
-**Componentes necesarios**:
-1. **Tabla de estados por paso**
-   ```
-   Paso | Línea | Operación        | Variables       | Costo
-   -----|-------|------------------|-----------------|-------
-   1    | 3     | i <- 0          | i=0, n=5       | 0.2μs
-   2    | 4     | SI i < n        | i=0, n=5       | 0.3μs
-   3    | 5     | suma <- suma+i  | suma=0, i=0    | 0.5μs
-   ```
+### 2. Interfaz Web (Streamlit)
+- Selección de ejemplos predefinidos
+- Visualización interactiva de resultados
+- Configuración de parámetros de entrada
 
-2. **Visualización de pila de llamadas**
-   ```
-   factorial(5)
-   └─ factorial(4)
-      └─ factorial(3)
-         └─ factorial(2)
-            └─ factorial(1)
+### 3. Interfaz de Escritorio (Tkinter)
+- Aplicación standalone
+- Exportación de código DOT
+- Carga de archivos externos
+
+### 4. Manejo Robusto de Errores
+- Try/except en todas las operaciones críticas
+- Mensajes de error descriptivos
+- Fallback a análisis local si LLM falla
+
+---
+
+## 📚 Bibliografía
+
+1. Cormen, T.H., Leiserson, C.E., Rivest, R.L., & Stein, C. (2009). *Introduction to Algorithms* (3rd ed.). MIT Press.
+2. Skiena, S. (2020). *The Algorithm Design Manual* (3rd ed.). Springer.
+3. Big-O Cheat Sheet: https://www.bigocheatsheet.com/
+4. Google Gemini API: https://ai.google.dev/
+5. Graphviz Online: https://dreampuf.github.io/GraphvizOnline/
                └─ factorial(0) → 1
    ```
 

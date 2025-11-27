@@ -1,0 +1,42 @@
+ALGORITMO Coloreado_Grafos(grafo, num_colores, nodo_actual, colores)
+// Colorear grafo con máximo num_colores sin adyacentes del mismo color
+// Backtracking - Tema de clase
+ENTRADA: grafo (matriz adyacencia), num_colores (colores disponibles)
+SALIDA: Asignación válida de colores o "Sin solución"
+
+INICIO
+    // Caso base: todos los nodos coloreados
+    SI nodo_actual = num_nodos ENTONCES
+        RETORNAR VERDADERO
+    FIN_SI
+    
+    // Probar cada color
+    PARA color = 1 HASTA num_colores HACER
+        SI EsColorValido(grafo, nodo_actual, color, colores) ENTONCES
+            // Asignar color
+            colores[nodo_actual] = color
+            
+            // Recursión al siguiente nodo
+            SI Coloreado_Grafos(grafo, num_colores, nodo_actual + 1, colores) ENTONCES
+                RETORNAR VERDADERO
+            FIN_SI
+            
+            // Backtrack: quitar color
+            colores[nodo_actual] = 0
+        FIN_SI
+    FIN_PARA
+    
+    RETORNAR FALSO
+FIN
+
+FUNCION EsColorValido(grafo, nodo, color, colores)
+    PARA vecino = 0 HASTA num_nodos - 1 HACER
+        SI grafo[nodo][vecino] = 1 Y colores[vecino] = color ENTONCES
+            RETORNAR FALSO
+        FIN_SI
+    FIN_PARA
+    RETORNAR VERDADERO
+FIN
+
+// Complejidad: O(m^n) donde m=colores, n=nodos
+// Con poda reduce significativamente el espacio de búsqueda

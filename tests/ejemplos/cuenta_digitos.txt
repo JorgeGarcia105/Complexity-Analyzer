@@ -1,0 +1,16 @@
+ALGORITMO Cuenta_Digitos(n)
+// Cuenta el número de dígitos de un número entero positivo
+// Divide sucesivamente entre 10
+ENTRADA: n (entero positivo)
+SALIDA: Cantidad de dígitos en n
+
+INICIO
+    contador <- 0
+    
+    MIENTRAS n > 0 HACER
+        n <- n / 10
+        contador <- contador + 1
+    FIN_MIENTRAS
+    
+    RETORNAR contador
+FIN

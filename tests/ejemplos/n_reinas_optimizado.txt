@@ -1,0 +1,108 @@
+ALGORITMO NReinas_Optimizado_Bits(n)
+// N-Reinas OPTIMIZADO usando manipulación de bits
+// 3-5x más rápido que la versión tradicional
+// Backtracking + Bit Manipulation - Optimización avanzada
+ENTRADA: n (tamaño del tablero)
+SALIDA: Lista de todas las soluciones
+
+VARIABLES:
+    soluciones <- lista vacía
+    // Usamos 3 máscaras de bits para rastrear ataques:
+    // cols: columnas ocupadas
+    // diag1: diagonales ↘ ocupadas  
+    // diag2: diagonales ↙ ocupadas
+
+INICIO
+    LLAMAR Resolver_Bits(0, 0, 0, 0, [], n, soluciones)
+    RETORNAR soluciones
+FIN
+
+ALGORITMO Resolver_Bits(fila, cols, diag1, diag2, posiciones, n, soluciones)
+// Usa operaciones bit a bit para detectar conflictos en O(1)
+INICIO
+    // Caso base: todas las reinas colocadas
+    SI fila = n ENTONCES
+        AGREGAR copia(posiciones) a soluciones
+        RETORNAR
+    FIN_SI
+    
+    // Calcular posiciones disponibles con bits
+    // disponibles = todas las columnas MENOS las bloqueadas
+    disponibles <- ((1 << n) - 1) AND NOT(cols OR diag1 OR diag2)
+    
+    MIENTRAS disponibles ≠ 0 HACER
+        // Obtener bit más bajo (columna más a la derecha disponible)
+        col_bit <- disponibles AND (-disponibles)
+        
+        // Quitar esa columna de disponibles
+        disponibles <- disponibles XOR col_bit
+        
+        // Calcular índice de columna desde el bit
+        col_idx <- contar_ceros_derecha(col_bit)
+        
+        // Colocar reina
+        AGREGAR col_idx a posiciones
+        
+        // Recursión con máscaras actualizadas
+        // cols | col_bit: marcar columna ocupada
+        // (diag1 | col_bit) << 1: diagonal ↘ desplazada
+        // (diag2 | col_bit) >> 1: diagonal ↙ desplazada
+        LLAMAR Resolver_Bits(
+            fila + 1,
+            cols OR col_bit,
+            (diag1 OR col_bit) << 1,
+            (diag2 OR col_bit) >> 1,
+            posiciones,
+            n,
+            soluciones
+        )
+        
+        // Backtrack: quitar última posición
+        QUITAR último de posiciones
+    FIN_MIENTRAS
+FIN
+
+// ═══════════════════════════════════════════════════════════════
+// EXPLICACIÓN DE LA OPTIMIZACIÓN CON BITS
+// ═══════════════════════════════════════════════════════════════
+//
+// Para n=4, representamos el tablero con 4 bits: 1111 (binario)
+//
+// EJEMPLO: Si la reina está en columna 2 (bit 0100)
+//
+// Estado ANTES de colocar reina en fila 0, col 2:
+//   cols  = 0000 (ninguna columna ocupada)
+//   diag1 = 0000 (ninguna diagonal ↘)
+//   diag2 = 0000 (ninguna diagonal ↙)
+//
+// Estado DESPUÉS:
+//   cols  = 0100 (columna 2 bloqueada permanente)
+//   diag1 = 1000 (diagonal ↘ se desplaza izquierda)
+//   diag2 = 0010 (diagonal ↙ se desplaza derecha)
+//
+// Para fila 1:
+//   bloqueados = cols | diag1 | diag2 = 0100 | 1000 | 0010 = 1110
+//   disponibles = 1111 AND NOT(1110) = 0001 (solo columna 0)
+//
+// ═══════════════════════════════════════════════════════════════
+// COMPLEJIDAD
+// ═══════════════════════════════════════════════════════════════
+// 
+// Tiempo: O(N!) igual que versión normal, pero con constante MENOR
+// - Verificar conflictos: O(1) vs O(N) de la versión tradicional
+// - Operaciones de bits son instrucciones CPU únicas
+//
+// Espacio: O(N) para la pila de recursión
+//
+// SPEEDUP: 3-5x más rápido en la práctica
+//
+// ═══════════════════════════════════════════════════════════════
+// NÚMERO DE SOLUCIONES POR N
+// ═══════════════════════════════════════════════════════════════
+// N=1: 1 solución
+// N=4: 2 soluciones  
+// N=5: 10 soluciones
+// N=8: 92 soluciones
+// N=10: 724 soluciones
+// N=12: 14,200 soluciones
+// N=14: 365,596 soluciones

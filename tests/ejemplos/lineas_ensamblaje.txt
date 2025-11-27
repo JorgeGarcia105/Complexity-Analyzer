@@ -1,0 +1,49 @@
+ALGORITMO Lineas_Ensamblaje(a, t, e, x, n)
+// Problema de líneas de ensamblaje (Assembly Line Scheduling)
+// Encuentra el camino de costo mínimo a través de dos líneas de producción
+// Programación Dinámica - Visto en clase
+ENTRADA: 
+    a[2][n] = tiempos de estación en cada línea
+    t[2][n-1] = tiempos de transferencia entre líneas
+    e[2] = tiempos de entrada a cada línea
+    x[2] = tiempos de salida de cada línea
+    n = número de estaciones
+SALIDA: Tiempo mínimo total y ruta óptima
+
+INICIO
+    // Casos base: primera estación
+    f1[1] <- e[1] + a[1][1]
+    f2[1] <- e[2] + a[2][1]
+    
+    // Llenar tabla DP
+    PARA j <- 2 HASTA n HACER
+        // Línea 1: viene de línea 1 o cruza de línea 2
+        SI f1[j-1] + a[1][j] <= f2[j-1] + t[2][j-1] + a[1][j] ENTONCES
+            f1[j] <- f1[j-1] + a[1][j]
+            l1[j] <- 1
+        SINO
+            f1[j] <- f2[j-1] + t[2][j-1] + a[1][j]
+            l1[j] <- 2
+        FIN_SI
+        
+        // Línea 2: viene de línea 2 o cruza de línea 1
+        SI f2[j-1] + a[2][j] <= f1[j-1] + t[1][j-1] + a[2][j] ENTONCES
+            f2[j] <- f2[j-1] + a[2][j]
+            l2[j] <- 2
+        SINO
+            f2[j] <- f1[j-1] + t[1][j-1] + a[2][j]
+            l2[j] <- 1
+        FIN_SI
+    FIN_PARA
+    
+    // Calcular tiempo mínimo de salida
+    SI f1[n] + x[1] <= f2[n] + x[2] ENTONCES
+        f_estrella <- f1[n] + x[1]
+        l_estrella <- 1
+    SINO
+        f_estrella <- f2[n] + x[2]
+        l_estrella <- 2
+    FIN_SI
+    
+    RETORNAR f_estrella
+FIN

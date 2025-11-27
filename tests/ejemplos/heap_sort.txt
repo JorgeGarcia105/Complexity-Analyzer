@@ -1,0 +1,49 @@
+ALGORITMO Heap_Sort(A, n)
+// Ordena un arreglo usando la estructura de heap (montículo)
+// Construye un max-heap y extrae elementos uno a uno
+ENTRADA: A (arreglo de enteros), n (tamaño del arreglo)
+SALIDA: A ordenado de menor a mayor
+
+INICIO
+    // Construir max-heap
+    PARA i <- n/2 - 1 HASTA 0 HACER
+        LLAMAR Heapify(A, n, i)
+    FIN_PARA
+    
+    // Extraer elementos del heap uno por uno
+    PARA i <- n-1 HASTA 1 HACER
+        // Mover raíz actual al final
+        temp <- A[0]
+        A[0] <- A[i]
+        A[i] <- temp
+        
+        // Llamar heapify en el heap reducido
+        LLAMAR Heapify(A, i, 0)
+    FIN_PARA
+    
+    RETORNAR A
+FIN
+
+ALGORITMO Heapify(A, n, i)
+// Mantiene la propiedad de max-heap
+INICIO
+    mayor <- i
+    izq <- 2*i + 1
+    der <- 2*i + 2
+    
+    SI izq < n Y A[izq] > A[mayor] ENTONCES
+        mayor <- izq
+    FIN_SI
+    
+    SI der < n Y A[der] > A[mayor] ENTONCES
+        mayor <- der
+    FIN_SI
+    
+    SI mayor != i ENTONCES
+        temp <- A[i]
+        A[i] <- A[mayor]
+        A[mayor] <- temp
+        
+        LLAMAR Heapify(A, n, mayor)
+    FIN_SI
+FIN

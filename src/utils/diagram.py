@@ -664,6 +664,10 @@ def tree_to_dot(nodes: list, edges: list, title: str = "Árbol de Recursión",
         'root': 'fillcolor="#e0e7ff", color="#6366f1", fontcolor="#3730a3"',
         'valid': 'fillcolor="#dbeafe", color="#3b82f6", fontcolor="#1e40af"',
         'solution': 'fillcolor="#d1fae5", color="#10b981", fontcolor="#065f46", penwidth=3',
+        # Estilos Minimax
+        'max': 'fillcolor="#dbeafe", color="#1e40af", fontcolor="#1e3a8a", penwidth=2',
+        'min': 'fillcolor="#fef3c7", color="#92400e", fontcolor="#78350f", penwidth=2',
+        'leaf': 'fillcolor="#f1f5f9", color="#64748b", fontcolor="#334155"'
     }
     
     # Añadir nodos
@@ -723,6 +727,16 @@ def generate_recursion_tree_visualization(algorithm_type: str, params: dict,
     edges = []
     stats = {}
     title = ""
+
+    # Normalizar identificador para evitar errores por mayúsculas/espacios
+    algorithm_type = (algorithm_type or '').strip().lower()
+    # Mapear sinónimos o variantes a claves soportadas
+    if 'minimax' in algorithm_type:
+        algorithm_type = 'minimax'
+    if 'branch' in algorithm_type and 'bound' in algorithm_type:
+        algorithm_type = 'tspbb'
+    if 'viajante' in algorithm_type or 'tsp' in algorithm_type:
+        algorithm_type = 'tspbb'
     
     if algorithm_type == 'fibonacci':
         n = params.get('n', 5)
@@ -843,7 +857,28 @@ def generate_recursion_tree_visualization(algorithm_type: str, params: dict,
             'complejidad': 'O(N!)',
             'soluciones_lista': solutions
         }
+
+    elif algorithm_type == 'minimax':
+        depth = params.get('depth', 3)
+        branching = params.get('branching', 2)
+        alpha_beta = params.get('alpha_beta', True)
+        nodes, edges, mm_stats = generate_minimax_tree(depth, branching, alpha_beta)
+        title = f"Minimax (prof={depth}, b={branching})"
+        if alpha_beta:
+            title += " con poda α-β"
+        stats = mm_stats
     
+    elif algorithm_type == 'tspbb':
+        ciudades = params.get('cities', 5)
+        usar_poda = params.get('bound_pruning', True)
+        nodes, edges, tsp_stats = generate_tsp_branchbound_tree(ciudades, usar_poda)
+        title = f"TSP Branch&Bound (n={ciudades})"
+        if usar_poda:
+            title += " con poda por bound"
+        stats = tsp_stats
+    
+    elif algorithm_type == 'factorial':
+        return _generate_factorial_tree(params.get('n', 5))
     else:
         return {
             'error': f'Algoritmo no soportado: {algorithm_type}',
@@ -862,6 +897,250 @@ def generate_recursion_tree_visualization(algorithm_type: str, params: dict,
         'edges': edges,
         'title': title
     }
+
+
+def generate_minimax_tree(depth: int = 3, branching: int = 2, alpha_beta: bool = True) -> tuple:
+    """Genera el árbol Minimax completo (sin ocultar ramas) y marca en rojo las ramas
+    que serían podadas por Alpha-Beta. Todos los nodos potenciales aparecen; se
+    distinguen hojas realmente evaluadas de las que sólo se muestran como *podadas*.
+
+    Args:
+        depth: profundidad total (nivel hoja = depth)
+        branching: factor de ramificación
+        alpha_beta: activar simulación de poda α-β
+
+    Returns:
+        (nodes, edges, stats)
+    """
+    depth = max(1, min(depth, 8))
+    branching = max(2, min(branching, 6))
+
+    nodes = []
+    edges = []
+    pruned_count = 0
+    evaluated_leaves = 0
+
+    # Generador de valores reales para hojas efectivamente exploradas (orden de visita)
+    total_leaves = branching ** depth
+    real_leaf_values = [((i * 11 + 3) % 27) - 9 for i in range(total_leaves)]  # rango aprox -9..17
+    real_iter = iter(real_leaf_values)
+
+    def deterministic_potential(path: list) -> int:
+        """Valor potencial estable para un nodo según su camino (no consume iterador).
+        Usa mezcla modular de índices para dispersión controlada.
+        """
+        if not path:
+            return 0
+        acc = 0
+        for lvl, idx in enumerate(path):
+            acc += (lvl + 2) * (idx + 3)
+        return ((acc * 5 + len(path)) % 29) - 10  # rango aprox -10..18
+
+    def build(level: int, path: list, node_id: str, alpha: float, beta: float, is_max: bool, force_pruned: bool):
+        nonlocal pruned_count, evaluated_leaves
+
+        # Crear nodo
+        node_type = 'max' if is_max else 'min'
+        if level == depth:  # Hoja
+            if force_pruned:
+                value = deterministic_potential(path)
+                nodes.append({
+                    'id': node_id,
+                    'label': f'{value} (podado)',
+                    'type': 'pruned',
+                    'value': value,
+                    'pruned': True
+                })
+                pruned_count += 1
+                return value, alpha, beta, True
+            # hoja evaluada realmente
+            try:
+                value = next(real_iter)
+            except StopIteration:
+                value = 0
+            nodes.append({
+                'id': node_id,
+                'label': f'{value}',
+                'type': 'leaf',
+                'value': value,
+                'pruned': False
+            })
+            evaluated_leaves += 1
+            return value, alpha, beta, False
+
+        # Nodo interno
+        if force_pruned:
+            potential = deterministic_potential(path)
+            nodes.append({
+                'id': node_id,
+                'label': f'{"MAX" if is_max else "MIN"} (podado) val≈{potential}',
+                'type': 'pruned',
+                'value': potential,
+                'pruned': True
+            })
+            pruned_count += 1
+            # Expand igualmente todos los hijos marcados como podados
+            for i in range(branching):
+                child_id = f"{node_id}_{i}"
+                edges.append({'from': node_id, 'to': child_id, 'label': ''})
+                build(level + 1, path + [i], child_id, alpha, beta, not is_max, True)
+            return potential, alpha, beta, True
+
+        # Nodo evaluado realmente
+        node_record = {
+            'id': node_id,
+            'label': f'{"MAX" if is_max else "MIN"}',
+            'type': node_type,
+            'value': None,
+            'pruned': False
+        }
+        nodes.append(node_record)
+
+        best_value = -float('inf') if is_max else float('inf')
+        prune_reason = None
+
+        for i in range(branching):
+            child_id = f"{node_id}_{i}"
+            # Si ya hay poda decidida: expandir hijo como podado completo
+            if prune_reason is not None:
+                edges.append({'from': node_id, 'to': child_id, 'label': ''})
+                build(level + 1, path + [i], child_id, alpha, beta, not is_max, True)
+                continue
+
+            # Construir hijo normalmente
+            child_val, alpha_child, beta_child, child_pruned = build(level + 1, path + [i], child_id, alpha, beta, not is_max, False)
+            edges.append({'from': node_id, 'to': child_id, 'label': ''})
+
+            # Actualizar best y α/β sólo con hijos realmente evaluados
+            if is_max:
+                best_value = max(best_value, child_val)
+                alpha = max(alpha, best_value)
+            else:
+                best_value = min(best_value, child_val)
+                beta = min(beta, best_value)
+
+            # Comprobar poda
+            if alpha_beta:
+                if is_max and alpha >= beta:
+                    prune_reason = f'PODA α≥β ({alpha:.1f}≥{beta:.1f})'
+                elif (not is_max) and beta <= alpha:
+                    prune_reason = f'PODA β≤α ({beta:.1f}≤{alpha:.1f})'
+                if prune_reason:
+                    # Se registrará al final; hijos restantes se marcan podados
+                    pass
+
+        # Finalizar etiqueta del nodo
+        node_record['value'] = best_value
+        node_record['label'] = f'{"MAX" if is_max else "MIN"}={best_value}' + (f'\n{prune_reason}' if prune_reason else '')
+        return best_value, alpha, beta, prune_reason is not None
+
+    # Construir árbol completo desde raíz
+    build(0, [], 'root', -float('inf'), float('inf'), True, False)
+
+    stats = {
+        'profundidad': depth,
+        'ramas_por_nodo': branching,
+        'hojas_evaluadas': evaluated_leaves,
+        'nodos_totales': len(nodes),
+        'nodos_podados': pruned_count,
+        'eficiencia_poda': f"{(pruned_count / max(len(nodes),1))*100:.1f}%" if alpha_beta else '0%',
+        'complejidad_sin_poda': f'O({branching}^{depth})',
+        'poda_activada': alpha_beta
+    }
+
+    return nodes, edges, stats
+
+
+def generate_tsp_branchbound_tree(num_cities: int = 5, bound_pruning: bool = True) -> tuple:
+    """Genera árbol simplificado de Branch & Bound para TSP.
+
+    Cada nodo representa una ruta parcial. Se genera una matriz de
+    distancias determinista (pseudo) y se calcula un bound simple:
+        bound = costo_actual + (min_edge_rest * ciudades_restantes)
+    Se poda si bound >= mejor_costo_actual.
+    """
+    num_cities = max(3, min(num_cities, 9))
+
+    # Matriz de distancias determinista (simétrica, diagonal 0)
+    dist = [[0 for _ in range(num_cities)] for _ in range(num_cities)]
+    for i in range(num_cities):
+        for j in range(i+1, num_cities):
+            val = ((i + 1) * (j + 2) * 3) % 17 + 2  # 2..18
+            dist[i][j] = dist[j][i] = val
+
+    ciudades = list(range(num_cities))
+    nodes = []
+    edges = []
+    mejor_ruta = None
+    mejor_costo = float('inf')
+    podados = 0
+    explorados = 0
+
+    def min_edge_from(city, visited):
+        vals = [dist[city][k] for k in range(num_cities) if k not in visited and k != city]
+        return min(vals) if vals else 0
+
+    def build(path, costo_actual, node_id):
+        nonlocal mejor_costo, mejor_ruta, podados, explorados
+        explorados += 1
+        visited = set(path)
+        restantes = [c for c in ciudades if c not in visited]
+
+        # Bound simple
+        if restantes:
+            min_edges = [min_edge_from(c, visited) for c in restantes]
+            estimado = costo_actual + sum(min_edges)
+        else:
+            estimado = costo_actual + dist[path[-1]][path[0]]  # cierre ciclo
+
+        # Nodo actual
+        nodo_label = f"Ruta {path} | cost={costo_actual} | bound={estimado}" if bound_pruning else f"Ruta {path} | cost={costo_actual}"
+        nodes.append({
+            'id': node_id,
+            'label': nodo_label,
+            'type': 'decision' if restantes else 'solution',
+            'pruned': False
+        })
+
+        # Poda
+        if bound_pruning and estimado >= mejor_costo:
+            # Marcar como podado (convertir nodo a pruned)
+            nodes[-1]['type'] = 'pruned'
+            nodes[-1]['pruned'] = True
+            podados += 1
+            return
+
+        if not restantes:
+            # Ruta completa + regreso a origen
+            costo_total = costo_actual + dist[path[-1]][path[0]]
+            nodes[-1]['label'] = f"SOL {path + [path[0]]} = {costo_total}"
+            if costo_total < mejor_costo:
+                mejor_costo = costo_total
+                mejor_ruta = path + [path[0]]
+            return
+
+        # Expandir hijos
+        for i, city in enumerate(restantes):
+            nuevo_cost = costo_actual + dist[path[-1]][city] if path else 0
+            child_id = f"{node_id}_{i}"
+            build(path + [city], nuevo_cost, child_id)
+            edges.append({'from': node_id, 'to': child_id, 'label': f"+{dist[path[-1]][city] if path else 0}"})
+
+    # Iniciar desde ciudad 0
+    build([ciudades[0]], 0, 'root')
+
+    stats = {
+        'ciudades': num_cities,
+        'nodos_explorados': explorados,
+        'nodos_podados': podados,
+        'mejor_ruta': mejor_ruta,
+        'mejor_costo': mejor_costo if mejor_ruta else None,
+        'poda_activada': bound_pruning,
+        'complejidad_teorica': 'O(n!)',
+        'distancia_matriz': dist
+    }
+
+    return nodes, edges, stats
 
 
 def generate_recursion_tree_with_pruning(pseudocode: str, n: int = 5, 

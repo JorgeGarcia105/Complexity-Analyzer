@@ -2,7 +2,7 @@
 
 ## ✅ Proyecto Completado
 
-**Fecha**: Diciembre 2024  
+**Fecha**: Diciembre 2025  
 **Estado**: LISTO PARA ENTREGA  
 **Calificación Estimada**: **92-95/100** (A)
 

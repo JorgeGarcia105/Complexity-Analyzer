@@ -1,0 +1,58 @@
+ALGORITMO NReinas_Backtracking(n)
+// Problema de las N-Reinas usando Backtracking
+// Coloca n reinas en tablero n×n sin que se ataquen
+// Backtracking - Visto en clase
+ENTRADA: n (tamaño del tablero y número de reinas)
+SALIDA: Configuración válida del tablero
+
+INICIO
+    tablero <- crear arreglo de tamaño n (columna de reina en cada fila)
+    SI LLAMAR Resolver(tablero, 0, n) ENTONCES
+        RETORNAR tablero
+    SINO
+        RETORNAR "No hay solución"
+    FIN_SI
+FIN
+
+ALGORITMO Resolver(tablero, fila, n)
+// Intenta colocar reinas fila por fila
+INICIO
+    // Caso base: todas las reinas colocadas
+    SI fila = n ENTONCES
+        RETORNAR VERDADERO
+    FIN_SI
+    
+    // Probar cada columna en esta fila
+    PARA col <- 0 HASTA n-1 HACER
+        SI EsSeguro(tablero, fila, col) ENTONCES
+            // Elegir: colocar reina
+            tablero[fila] <- col
+            
+            // Explorar: siguiente fila
+            SI LLAMAR Resolver(tablero, fila + 1, n) ENTONCES
+                RETORNAR VERDADERO
+            FIN_SI
+            
+            // Retroceder (Backtrack): quitar reina
+            tablero[fila] <- -1
+        FIN_SI
+    FIN_PARA
+    
+    RETORNAR FALSO
+FIN
+
+ALGORITMO EsSeguro(tablero, fila, col)
+// Verifica si es seguro colocar reina en (fila, col)
+INICIO
+    PARA i <- 0 HASTA fila - 1 HACER
+        // Misma columna
+        SI tablero[i] = col ENTONCES
+            RETORNAR FALSO
+        FIN_SI
+        // Diagonal
+        SI ABS(tablero[i] - col) = ABS(i - fila) ENTONCES
+            RETORNAR FALSO
+        FIN_SI
+    FIN_PARA
+    RETORNAR VERDADERO
+FIN

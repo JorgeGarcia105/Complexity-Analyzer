@@ -1,0 +1,77 @@
+ALGORITMO TSP_Branch_Bound(grafo, n)
+// Problema del Viajante (TSP) usando Branch & Bound
+// Branch & Bound - Tema de clase
+ENTRADA: grafo (matriz distancias), n (número de ciudades)
+SALIDA: Ruta mínima que visita todas las ciudades
+
+VARIABLES:
+    mejor_costo = INFINITO
+    mejor_ruta = []
+    cola_prioridad = nueva Cola_Prioridad()
+
+INICIO
+    // Nodo raíz: empezar en ciudad 0
+    nodo_inicial = crear_nodo(
+        nivel = 0,
+        camino = [0],
+        visitados = {0},
+        costo = 0,
+        cota_inferior = calcular_cota(grafo, [0], n)
+    )
+    
+    INSERTAR nodo_inicial EN cola_prioridad
+    
+    MIENTRAS cola_prioridad NO vacía HACER
+        nodo = EXTRAER_MINIMO(cola_prioridad)
+        
+        // Poda: descartar si cota >= mejor solución
+        SI nodo.cota_inferior >= mejor_costo ENTONCES
+            CONTINUAR  // Branch cortado (poda)
+        FIN_SI
+        
+        // Si es solución completa
+        SI nodo.nivel = n - 1 ENTONCES
+            costo_total = nodo.costo + grafo[nodo.camino[n-1]][0]
+            SI costo_total < mejor_costo ENTONCES
+                mejor_costo = costo_total
+                mejor_ruta = nodo.camino + [0]
+            FIN_SI
+            CONTINUAR
+        FIN_SI
+        
+        // Expandir: generar hijos (ciudades no visitadas)
+        PARA ciudad = 0 HASTA n - 1 HACER
+            SI ciudad NO en nodo.visitados ENTONCES
+                nuevo_camino = nodo.camino + [ciudad]
+                nuevo_costo = nodo.costo + grafo[nodo.camino[último]][ciudad]
+                nueva_cota = calcular_cota(grafo, nuevo_camino, n)
+                
+                // Solo agregar si cota < mejor solución actual
+                SI nueva_cota < mejor_costo ENTONCES
+                    nuevo_nodo = crear_nodo(
+                        nivel = nodo.nivel + 1,
+                        camino = nuevo_camino,
+                        visitados = nodo.visitados + {ciudad},
+                        costo = nuevo_costo,
+                        cota_inferior = nueva_cota
+                    )
+                    INSERTAR nuevo_nodo EN cola_prioridad
+                FIN_SI
+            FIN_SI
+        FIN_PARA
+    FIN_MIENTRAS
+    
+    RETORNAR mejor_ruta, mejor_costo
+FIN
+
+FUNCION calcular_cota(grafo, camino_parcial, n)
+    // Cota inferior: costo actual + suma de aristas mínimas salientes
+    cota = costo_camino_parcial(grafo, camino_parcial)
+    PARA cada ciudad NO visitada HACER
+        cota = cota + minima_arista_saliente(ciudad)
+    FIN_PARA
+    RETORNAR cota
+FIN
+
+// La poda ocurre cuando: cota_inferior >= mejor_costo
+// Esto elimina ramas que no pueden mejorar la solución

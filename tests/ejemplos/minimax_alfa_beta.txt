@@ -1,0 +1,38 @@
+ALGORITMO Minimax_AlfaBeta(estado, profundidad, alfa, beta, esMax)
+ENTRADA: estado (nodo del árbol de juego), profundidad (entero), alfa (mejor valor max actual), beta (mejor valor min actual), esMax (booleano)
+SALIDA: valor óptimo estimado del estado
+
+INICIO
+    SI profundidad = 0 O EsTerminal(estado) ENTONCES
+        RETORNAR Heuristica(estado)
+    FIN_SI
+
+    SI esMax ENTONCES
+        mejor <- -INFINITO
+        PARA cada hijo EN GenerarHijos(estado) HACER
+            valor <- Minimax_AlfaBeta(hijo, profundidad - 1, alfa, beta, FALSO)
+            mejor <- MAX(mejor, valor)
+            alfa <- MAX(alfa, mejor)
+            SI beta <= alfa ENTONCES
+                // Poda beta
+                SALIR_DEL_BUCLE
+            FIN_SI
+        FIN_PARA
+        RETORNAR mejor
+    SINO
+        mejor <- +INFINITO
+        PARA cada hijo EN GenerarHijos(estado) HACER
+            valor <- Minimax_AlfaBeta(hijo, profundidad - 1, alfa, beta, VERDADERO)
+            mejor <- MIN(mejor, valor)
+            beta <- MIN(beta, mejor)
+            SI beta <= alfa ENTONCES
+                // Poda alfa
+                SALIR_DEL_BUCLE
+            FIN_SI
+        FIN_PARA
+        RETORNAR mejor
+    FIN_SI
+FIN
+
+// Ejemplo de llamada inicial:
+// valor_optimo <- Minimax_AlfaBeta(estado_inicial, PROFUNDIDAD_MAX, -INFINITO, +INFINITO, VERDADERO)

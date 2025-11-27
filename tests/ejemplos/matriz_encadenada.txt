@@ -1,0 +1,38 @@
+ALGORITMO Multiplicacion_Matrices_Encadenada(p, n)
+// Matrix Chain Multiplication - Multiplicación encadenada de matrices
+// Encuentra el orden óptimo de paréntesis para multiplicar n matrices
+// Programación Dinámica - Visto en clase
+ENTRADA: p[0..n] donde matriz Ai tiene dimensiones p[i-1] × p[i]
+SALIDA: Número mínimo de multiplicaciones escalares
+
+INICIO
+    // m[i][j] = costo mínimo para multiplicar matrices i a j
+    // Caso base: una sola matriz, costo 0
+    PARA i <- 1 HASTA n HACER
+        m[i][i] <- 0
+    FIN_PARA
+    
+    // l = longitud de la cadena de matrices
+    PARA l <- 2 HASTA n HACER
+        PARA i <- 1 HASTA n - l + 1 HACER
+            j <- i + l - 1
+            m[i][j] <- INFINITO
+            
+            // Probar todos los puntos de división k
+            PARA k <- i HASTA j - 1 HACER
+                // Costo = (Ai..Ak) + (Ak+1..Aj) + costo de multiplicar resultados
+                q <- m[i][k] + m[k+1][j] + p[i-1] * p[k] * p[j]
+                
+                SI q < m[i][j] ENTONCES
+                    m[i][j] <- q
+                    s[i][j] <- k    // Guardar punto óptimo de división
+                FIN_SI
+            FIN_PARA
+        FIN_PARA
+    FIN_PARA
+    
+    RETORNAR m[1][n]
+FIN
+
+// Recurrencia: m[i,j] = 0 si i = j
+//              m[i,j] = min{m[i,k] + m[k+1,j] + p[i-1]*p[k]*p[j]} para i ≤ k < j

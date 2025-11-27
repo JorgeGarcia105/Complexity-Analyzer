@@ -1,0 +1,23 @@
+ALGORITMO LCS(X, Y, m, n)
+// Longest Common Subsequence - Subsecuencia Común más Larga
+// Encuentra la longitud de la subsecuencia común más larga entre dos cadenas
+// Usa programación dinámica con tabla 2D
+ENTRADA: X (cadena 1), Y (cadena 2), m (longitud X), n (longitud Y)
+SALIDA: Longitud de la LCS
+
+INICIO
+    // Crear tabla DP de (m+1) x (n+1)
+    PARA i <- 0 HASTA m HACER
+        PARA j <- 0 HASTA n HACER
+            SI i = 0 O j = 0 ENTONCES
+                dp[i][j] <- 0
+            SINO SI X[i-1] = Y[j-1] ENTONCES
+                dp[i][j] <- dp[i-1][j-1] + 1
+            SINO
+                dp[i][j] <- MAX(dp[i-1][j], dp[i][j-1])
+            FIN_SI
+        FIN_PARA
+    FIN_PARA
+    
+    RETORNAR dp[m][n]
+FIN

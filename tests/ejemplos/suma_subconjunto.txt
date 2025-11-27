@@ -1,0 +1,34 @@
+ALGORITMO Suma_Subconjunto(conjunto, n, suma_objetivo)
+// Determina si existe un subconjunto que sume exactamente el objetivo
+// Usa programación dinámica con tabla booleana
+ENTRADA: conjunto (arreglo de enteros), n (tamaño), suma_objetivo (valor a alcanzar)
+SALIDA: VERDADERO si existe subconjunto, FALSO si no
+
+INICIO
+    // dp[i][j] = ¿Se puede formar suma j usando los primeros i elementos?
+    
+    // Caso base: suma 0 siempre es posible (subconjunto vacío)
+    PARA i <- 0 HASTA n HACER
+        dp[i][0] <- VERDADERO
+    FIN_PARA
+    
+    // Caso base: sin elementos, solo suma 0 es posible
+    PARA j <- 1 HASTA suma_objetivo HACER
+        dp[0][j] <- FALSO
+    FIN_PARA
+    
+    // Llenar tabla DP
+    PARA i <- 1 HASTA n HACER
+        PARA j <- 1 HASTA suma_objetivo HACER
+            SI conjunto[i-1] > j ENTONCES
+                // No se puede incluir el elemento
+                dp[i][j] <- dp[i-1][j]
+            SINO
+                // Incluir o no incluir el elemento
+                dp[i][j] <- dp[i-1][j] O dp[i-1][j - conjunto[i-1]]
+            FIN_SI
+        FIN_PARA
+    FIN_PARA
+    
+    RETORNAR dp[n][suma_objetivo]
+FIN

@@ -1,0 +1,42 @@
+ALGORITMO Mochila_Fraccionaria(items, capacidad)
+// Problema de la Mochila Fraccionaria - Algoritmo Voraz
+// Se pueden tomar fracciones de items
+// Algoritmo Voraz - Visto en clase
+ENTRADA: items (lista de {peso, valor}), capacidad (peso máximo)
+SALIDA: Valor máximo obtenible
+
+INICIO
+    // Calcular ratio valor/peso para cada item
+    PARA cada item en items HACER
+        item.ratio <- item.valor / item.peso
+    FIN_PARA
+    
+    // Ordenar por ratio descendente (Función de Selección)
+    ORDENAR items por ratio DESCENDENTE
+    
+    valor_total <- 0
+    peso_actual <- 0
+    
+    PARA cada item en items HACER
+        SI peso_actual + item.peso <= capacidad ENTONCES
+            // Tomar item completo (Factibilidad: cabe completo)
+            peso_actual <- peso_actual + item.peso
+            valor_total <- valor_total + item.valor
+        SINO
+            // Tomar fracción del item
+            espacio_disponible <- capacidad - peso_actual
+            fraccion <- espacio_disponible / item.peso
+            valor_total <- valor_total + (item.valor * fraccion)
+            peso_actual <- capacidad
+            SALIR  // Mochila llena
+        FIN_SI
+    FIN_PARA
+    
+    RETORNAR valor_total
+FIN
+
+// Candidatos: todos los items disponibles
+// Conjunto Solución: items (o fracciones) seleccionados
+// Función de Selección: mayor ratio valor/peso
+// Función de Factibilidad: no exceder capacidad
+// Función Objetivo: maximizar valor total

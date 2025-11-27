@@ -1,0 +1,25 @@
+ALGORITMO Matriz_Multiplicacion(A, B, n)
+// Multiplica dos matrices cuadradas de tamaño n×n
+// Algoritmo clásico con triple ciclo anidado
+ENTRADA: A, B (matrices n×n)
+SALIDA: C = A × B (matriz n×n)
+
+INICIO
+    // Inicializar matriz resultado
+    PARA i <- 0 HASTA n-1 HACER
+        PARA j <- 0 HASTA n-1 HACER
+            C[i][j] <- 0
+        FIN_PARA
+    FIN_PARA
+    
+    // Multiplicación
+    PARA i <- 0 HASTA n-1 HACER
+        PARA j <- 0 HASTA n-1 HACER
+            PARA k <- 0 HASTA n-1 HACER
+                C[i][j] <- C[i][j] + A[i][k] * B[k][j]
+            FIN_PARA
+        FIN_PARA
+    FIN_PARA
+    
+    RETORNAR C
+FIN

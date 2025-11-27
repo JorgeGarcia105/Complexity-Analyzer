@@ -1,0 +1,35 @@
+ALGORITMO Monedas_Voraz(monto, denominaciones)
+// Problema del cambio de monedas - Algoritmo Voraz
+// Intenta dar cambio usando el menor número de monedas
+// Algoritmo Voraz - Visto en clase
+ENTRADA: monto (cantidad a cambiar), denominaciones (arreglo ordenado descendente)
+SALIDA: Lista de monedas usadas
+
+INICIO
+    monedas_usadas <- []
+    restante <- monto
+    
+    PARA cada denominacion en denominaciones HACER
+        // Función de Selección: tomar la moneda más grande posible
+        MIENTRAS restante >= denominacion HACER
+            // Función de Factibilidad: ¿cabe esta moneda?
+            SI denominacion <= restante ENTONCES
+                AGREGAR denominacion a monedas_usadas
+                restante <- restante - denominacion
+            FIN_SI
+        FIN_MIENTRAS
+    FIN_PARA
+    
+    // Función Objetivo: minimizar cantidad de monedas
+    SI restante = 0 ENTONCES
+        RETORNAR monedas_usadas
+    SINO
+        RETORNAR "No es posible dar cambio exacto"
+    FIN_SI
+FIN
+
+// Candidatos: todas las denominaciones disponibles
+// Conjunto Solución: monedas seleccionadas que suman el monto
+// Función de Selección: elegir la moneda de mayor valor
+// Función de Factibilidad: la moneda no excede el restante
+// Función Objetivo: minimizar número total de monedas

@@ -1,0 +1,19 @@
+ALGORITMO Burbuja(A, n)
+// Ordena un arreglo usando el método de la burbuja
+// Compara elementos adyacentes e intercambia si están desordenados
+ENTRADA: A (arreglo de enteros), n (tamaño del arreglo)
+SALIDA: A ordenado de menor a mayor
+
+INICIO
+    PARA i <- 0 HASTA n-2 HACER
+        PARA j <- 0 HASTA n-i-2 HACER
+            SI A[j] > A[j+1] ENTONCES
+                // Intercambiar elementos
+                temp <- A[j]
+                A[j] <- A[j+1]
+                A[j+1] <- temp
+            FIN_SI
+        FIN_PARA
+    FIN_PARA
+    RETORNAR A
+FIN

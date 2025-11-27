@@ -1,0 +1,85 @@
+ALGORITMO Trabajos_Branch_Bound(trabajos, n)
+// Asignación de trabajos con plazos usando Branch & Bound
+// Branch & Bound - Tema de clase
+// Minimizar penalización total o maximizar beneficio
+ENTRADA: trabajos (lista con ganancia, plazo)
+SALIDA: Secuencia óptima de trabajos
+
+VARIABLES:
+    mejor_ganancia = 0
+    mejor_secuencia = []
+    cola_prioridad = nueva Cola_Prioridad_Max()
+
+INICIO
+    // Ordenar trabajos por ganancia/plazo (heurística)
+    ORDENAR trabajos por ganancia DESC
+    
+    // Calcular cota superior inicial
+    cota_total = suma_todas_ganancias(trabajos)
+    
+    nodo_inicial = crear_nodo(
+        nivel = 0,
+        secuencia = [],
+        tiempos_usados = [],
+        ganancia = 0,
+        cota_superior = cota_total
+    )
+    
+    INSERTAR nodo_inicial EN cola_prioridad
+    
+    MIENTRAS cola_prioridad NO vacía HACER
+        nodo = EXTRAER_MAXIMO(cola_prioridad)
+        
+        // Poda: si cota <= mejor solución actual
+        SI nodo.cota_superior <= mejor_ganancia ENTONCES
+            CONTINUAR  // Rama podada
+        FIN_SI
+        
+        // Si todos los trabajos procesados
+        SI nodo.nivel = n ENTONCES
+            SI nodo.ganancia > mejor_ganancia ENTONCES
+                mejor_ganancia = nodo.ganancia
+                mejor_secuencia = nodo.secuencia
+            FIN_SI
+            CONTINUAR
+        FIN_SI
+        
+        trabajo_actual = trabajos[nodo.nivel]
+        
+        // Opción 1: Incluir trabajo si hay tiempo disponible
+        SI puede_asignar(trabajo_actual, nodo.tiempos_usados) ENTONCES
+            tiempo_asignado = encontrar_tiempo(trabajo_actual.plazo, nodo.tiempos_usados)
+            
+            nodo_incluir = crear_nodo(
+                nivel = nodo.nivel + 1,
+                secuencia = nodo.secuencia + [trabajo_actual],
+                tiempos_usados = nodo.tiempos_usados + [tiempo_asignado],
+                ganancia = nodo.ganancia + trabajo_actual.ganancia,
+                cota_superior = nodo.cota_superior
+            )
+            
+            SI nodo_incluir.cota_superior > mejor_ganancia ENTONCES
+                INSERTAR nodo_incluir EN cola_prioridad
+            FIN_SI
+        FIN_SI
+        
+        // Opción 2: No incluir trabajo
+        nueva_cota = nodo.cota_superior - trabajo_actual.ganancia
+        
+        SI nueva_cota > mejor_ganancia ENTONCES
+            nodo_excluir = crear_nodo(
+                nivel = nodo.nivel + 1,
+                secuencia = nodo.secuencia,
+                tiempos_usados = nodo.tiempos_usados,
+                ganancia = nodo.ganancia,
+                cota_superior = nueva_cota
+            )
+            INSERTAR nodo_excluir EN cola_prioridad
+        FIN_SI
+    FIN_MIENTRAS
+    
+    RETORNAR mejor_secuencia, mejor_ganancia
+FIN
+
+// Poda: Descartar nodos cuya cota superior no supera mejor solución
+// Estrategia: Best-First (explorar primero nodos más prometedores)

@@ -18,6 +18,7 @@ try:
     from src.parser import NaturalLanguageParser
     from src.complexity import ComplexityAnalyzer
     from src.validator import AlgorithmValidator
+    from src.utils import diagram as diagram_mod
     from src.utils.diagram import (
         pseudocode_to_flowchart_dot, 
         pseudocode_to_recursion_tree_dot,
@@ -26,6 +27,15 @@ try:
         generate_nqueens_tree,
         tree_to_dot
     )
+    import importlib
+    # Intentar obtener generate_minimax_tree de forma segura (maneja caché de Streamlit)
+    generate_minimax_tree_fn = getattr(diagram_mod, 'generate_minimax_tree', None)
+    if generate_minimax_tree_fn is None:
+        try:
+            diagram_mod = importlib.reload(diagram_mod)
+            generate_minimax_tree_fn = getattr(diagram_mod, 'generate_minimax_tree', None)
+        except Exception:
+            generate_minimax_tree_fn = None
     from src.utils.tracer import ExecutionTracer
 except ImportError as e:
     st.error(f"Error al importar módulos: {e}")
@@ -39,44 +49,38 @@ except ImportError:
     pass
 
 
-# ============ PALETA DE COLORES ARMÓNICA ============
-# Basada en una paleta profesional con gradientes suaves
 COLORS = {
-    "primary": "#1e3a8a",      # Dark Blue
-    "primary_light": "#3b82f6",
-    "secondary": "#6d28d9",    # Purple  
-    "accent": "#0ea5e9",       # Sky
-    "success": "#10b981",      # Emerald
-    "warning": "#f59e0b",      # Amber
-    "danger": "#ef4444",       # Red
-    "info": "#22d3ee",         # Cyan
-    "neutral": "#64748b",      # Slate
-    "bg_gradient": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-    "card_bg": "#ffffff",
-    "text_primary": "#1f2937",
-    "text_secondary": "#6b7280",
+    "background": "#0E1117",      # fondo oscuro principal
+    "surface": "#1E1E2E",         # tarjetas y contenedores
+    "primary": "#00D4AA",         # verde esmeralda brillante (acentos y éxito)
+    "secondary": "#7C3AED",       # morado elegante
+    "success": "#10B981",         # verde éxito
+    "warning": "#F59E0B",         # ámbar
+    "danger": "#EF4444",          # rojo error
+    "text_primary": "#FAFAFA",    # texto principal
+    "text_secondary": "#94A3B8",  # texto secundario
+    "border": "#334155",
 }
 
-# Colores para complejidades (escala de eficiencia)
-COMPLEXITY_COLORS = {
-    "O(1)": {"color": "#10b981", "bg": "#062e27", "label": "Constante - Excelente"},
-    "O(log n)": {"color": "#22d3ee", "bg": "#042a2f", "label": "Logarítmica - Muy buena"},
-    "O(n)": {"color": "#3b82f6", "bg": "#0b1f3a", "label": "Lineal - Buena"},
-    "O(n log n)": {"color": "#6d28d9", "bg": "#130a2b", "label": "Cuasilineal - Aceptable"},
-    "O(n²)": {"color": "#f59e0b", "bg": "#2a1902", "label": "Cuadrática - Moderada"},
-    "O(n³)": {"color": "#f97316", "bg": "#2a1007", "label": "Cúbica - Costosa"},
-    "O(2^n)": {"color": "#ef4444", "bg": "#2b0b0b", "label": "Exponencial - Muy costosa"},
-    "O(n!)": {"color": "#dc2626", "bg": "#2c0a0a", "label": "Factorial - Impráctica"},
+# Estilos accesibles para tarjetas de complejidad (alto contraste)
+COMPLEXITY_STYLES = {
+    "O(1)":      {"border": COLORS["success"],   "bg": "#08342B", "desc": "Constante • Excelente",   "color": COLORS["success"]},
+    "O(LOG N)":  {"border": COLORS["primary"],   "bg": "#052F29", "desc": "Logarítmica • Muy buena", "color": COLORS["primary"]},
+    "O(N)":      {"border": COLORS["secondary"], "bg": "#1E1E2E", "desc": "Lineal • Estándar",      "color": COLORS["secondary"]},
+    "O(N LOG N)": {"border": COLORS["secondary"], "bg": "#231F3A", "desc": "Cuasilineal • Eficiente", "color": COLORS["secondary"]},
+    "O(N²)":     {"border": COLORS["warning"],   "bg": "#33280A", "desc": "Cuadrática • Moderada",  "color": COLORS["warning"]},
+    "O(N³)":     {"border": COLORS["warning"],   "bg": "#3A2408", "desc": "Cúbica • Costosa",       "color": COLORS["warning"]},
+    "O(2^N)":    {"border": COLORS["danger"],    "bg": "#3A1012", "desc": "Exponencial • Muy costosa", "color": COLORS["danger"]},
+    "O(N!)":     {"border": COLORS["danger"],    "bg": "#3C0E12", "desc": "Factorial • Impráctica", "color": COLORS["danger"]},
 }
-
 
 def get_complexity_style(complexity: str) -> dict:
-    """Obtiene el estilo visual para una complejidad."""
-    c = complexity.upper()
-    for key, style in COMPLEXITY_COLORS.items():
-        if key.upper().replace(" ", "") in c.replace(" ", ""):
-            return style
-    return {"color": COLORS["neutral"], "bg": "#f3f4f6", "label": "Desconocida"}
+    c = (complexity or '').upper().replace(' ', '')
+    for key, style in COMPLEXITY_STYLES.items():
+        if key.replace(' ', '') in c:
+            # Añadir label para compatibilidad retro
+            return {**style, "label": style["desc"]}
+    return {"border": COLORS["border"], "bg": COLORS["surface"], "desc": "Desconocida", "color": COLORS["primary"], "label": "Desconocida"}
 
 
 class GeminiClient:
@@ -146,31 +150,31 @@ def generate_comparison_chart():
     fig.update_layout(
         title=dict(
             text='📈 Comparación de Complejidades Algorítmicas',
-            font=dict(size=18, color='#1e293b', family='Arial'),
+            font=dict(size=18, color=COLORS['text_primary'], family='Arial'),
             x=0.5
         ),
         xaxis=dict(
-            title=dict(text='n (tamaño de entrada)', font=dict(color='#334155', size=12)),
-            gridcolor='rgba(148, 163, 184, 0.3)',
-            linecolor='#64748b',
-            tickfont=dict(color='#334155', size=11)
+            title=dict(text='n (tamaño de entrada)', font=dict(color=COLORS['text_secondary'], size=12)),
+            gridcolor='rgba(148,163,184,0.25)',
+            linecolor=COLORS['border'],
+            tickfont=dict(color=COLORS['text_secondary'], size=11)
         ),
         yaxis=dict(
-            title=dict(text='Operaciones', font=dict(color='#334155', size=12)),
-            gridcolor='rgba(148, 163, 184, 0.3)',
-            linecolor='#64748b',
-            tickfont=dict(color='#334155', size=11)
+            title=dict(text='Operaciones', font=dict(color=COLORS['text_secondary'], size=12)),
+            gridcolor='rgba(148,163,184,0.25)',
+            linecolor=COLORS['border'],
+            tickfont=dict(color=COLORS['text_secondary'], size=11)
         ),
-        plot_bgcolor='#f1f5f9',
-        paper_bgcolor='#e2e8f0',
+        plot_bgcolor=COLORS['surface'],
+        paper_bgcolor=COLORS['background'],
         legend=dict(
             orientation='h',
             yanchor='bottom',
             y=1.02,
             xanchor='center',
             x=0.5,
-            font=dict(size=11, color='#334155'),
-            bgcolor='rgba(241, 245, 249, 0.8)'
+            font=dict(size=11, color=COLORS['text_secondary']),
+            bgcolor='rgba(30,30,46,0.85)'
         ),
         margin=dict(l=60, r=30, t=80, b=50),
         height=400
@@ -250,11 +254,11 @@ def generate_single_chart(complexity: str):
         y=y_values,
         mode='lines+markers',
         name=name,
-        line=dict(color=color, width=4, shape='spline'),
+        line=dict(color=color, width=3, shape='spline'),
         marker=dict(
-            size=8,
+            size=7,
             color=color,
-            line=dict(width=2, color='#f1f5f9')
+            line=dict(width=2, color=COLORS['background'])
         ),
         hovertemplate='<b>n = %{x}</b><br>Operaciones: %{y:.0f}<extra></extra>'
     ))
@@ -262,27 +266,27 @@ def generate_single_chart(complexity: str):
     fig.update_layout(
         title=dict(
             text=f'📊 Crecimiento: {name}',
-            font=dict(size=18, color=color, family='Arial'),
+            font=dict(size=18, color=COLORS['primary'], family='Arial'),
             x=0.5
         ),
         xaxis=dict(
-            title=dict(text='n (tamaño de entrada)', font=dict(color='#334155', size=12)),
-            gridcolor='rgba(148, 163, 184, 0.4)',
-            linecolor=color,
-            linewidth=2,
-            tickfont=dict(color='#334155', size=11),
+            title=dict(text='n (tamaño de entrada)', font=dict(color=COLORS['text_secondary'], size=12)),
+            gridcolor='rgba(148,163,184,0.25)',
+            linecolor=COLORS['border'],
+            linewidth=1,
+            tickfont=dict(color=COLORS['text_secondary'], size=11),
             zeroline=False
         ),
         yaxis=dict(
-            title=dict(text='Número de operaciones', font=dict(color='#334155', size=12)),
-            gridcolor='rgba(148, 163, 184, 0.4)',
-            linecolor=color,
-            linewidth=2,
-            tickfont=dict(color='#334155', size=11),
+            title=dict(text='Número de operaciones', font=dict(color=COLORS['text_secondary'], size=12)),
+            gridcolor='rgba(148,163,184,0.25)',
+            linecolor=COLORS['border'],
+            linewidth=1,
+            tickfont=dict(color=COLORS['text_secondary'], size=11),
             zeroline=False
         ),
-        plot_bgcolor='#f1f5f9',
-        paper_bgcolor='#e2e8f0',
+        plot_bgcolor=COLORS['surface'],
+        paper_bgcolor=COLORS['background'],
         showlegend=False,
         margin=dict(l=65, r=30, t=60, b=50),
         height=350
@@ -307,6 +311,10 @@ def _detectar_algoritmo(pseudo: str):
         return "nqueens", "N-Reinas (Backtracking)"
     if "MOCHILA" in txt:
         return "knapsack", "Mochila 0/1"
+    if any(k in txt for k in ["DIJKSTRA", "CAMINO MINIMO", "CAMINO MÁS CORTO"]):
+        return "dijkstra", "Dijkstra (Camino Mínimo)"
+    if any(k in txt for k in ["TSP", "VIAJANTE", "TRAVELING", "BRANCH", "BOUND"]):
+        return "tspbb", "TSP Branch & Bound"
     if any(k in txt for k in ["BFS", "AMPLITUD"]):
         return "bfs", "BFS (Búsqueda en Amplitud)"
     if any(k in txt for k in ["DFS", "PROFUNDIDAD"]):
@@ -369,152 +377,138 @@ def main():
     if 'last_example' not in st.session_state:
         st.session_state.last_example = None
     
-    # CSS con paleta armónica
+    # CSS accesible con paleta profesional (alto contraste WCAG AA)
     st.markdown(f"""
     <style>
-        .main {{ background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); }}
-        
+        html, body, .main {{ background: {COLORS['background']}; color: {COLORS['text_primary']}; }}
         .header {{
-            background: {COLORS['bg_gradient']};
-            padding: 1.8rem 2rem;
-            border-radius: 16px;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.25);
+            background: {COLORS['surface']};
+            border: 1px solid {COLORS['border']};
+            padding: 1.4rem 1.8rem;
+            border-radius: 14px;
+            margin-bottom: 1.2rem;
         }}
-        .header h1 {{ color: white; margin: 0; font-size: 1.9rem; font-weight: 700; }}
-        .header p {{ color: rgba(255,255,255,0.9); margin: 0.4rem 0 0; }}
-        
-        .metric-card {{
-            background: linear-gradient(135deg, #f8fafc, #eef2ff);
-            border-radius: 16px;
-            padding: 1.3rem;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-            transition: all 0.3s ease;
-            border: 1px solid #e2e8f0;
-            position: relative;
+        .header h1 {{ margin:0; font-size:1.8rem; color:{COLORS['primary']}; font-weight:700; }}
+        .header p {{ margin:0.4rem 0 0; color:{COLORS['text_secondary']}; font-size:0.9rem; }}
+
+        /* Tarjeta de complejidad */
+        .complexity-card {{
+            background:{COLORS['surface']};
+            border:1px solid {COLORS['border']};
+            border-top:4px solid var(--border-accent);
+            padding:1.1rem 1.1rem 0.9rem;
+            border-radius:12px;
+            position:relative;
+            transition:background .25s, transform .25s;
         }}
-        .metric-card .chip {{
-            position: absolute; top: -10px; right: 12px;
-            background: #111827; color: white; font-size: 0.7rem; padding: 4px 8px; border-radius: 999px;
+        .complexity-card:hover {{ transform:translateY(-4px); }}
+        .complexity-label {{ font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:{COLORS['text_secondary']}; font-weight:600; }}
+        .complexity-value {{ font-size:1.55rem; font-weight:700; margin:.35rem 0 .25rem; color:{COLORS['text_primary']}; }}
+        .complexity-desc {{ font-size:0.72rem; color:{COLORS['text_secondary']}; }}
+        .complexity-chip {{
+            position:absolute; top:-10px; right:12px; background:{COLORS['primary']};
+            color:#0E1117; font-size:0.65rem; font-weight:700; padding:4px 10px; border-radius:20px;
+            border:1px solid {COLORS['border']};
         }}
-        .metric-card:hover {{
-            transform: translateY(-5px);
-            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
-        }}
-        .metric-label {{ 
-            color: {COLORS['text_secondary']}; 
-            font-size: 0.8rem; 
-            text-transform: uppercase; 
-            letter-spacing: 1.5px;
-            font-weight: 600;
-        }}
-        .metric-value {{ 
-            font-size: 2rem; 
-            font-weight: 800; 
-            margin: 0.4rem 0;
-            letter-spacing: -0.5px;
-            color: #0f172a;
-        }}
-        .metric-desc {{ 
-            color: {COLORS['text_secondary']}; 
-            font-size: 0.75rem;
-            font-weight: 500;
-        }}
-        
-        .chart-container {{
-            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-            border-radius: 16px;
-            padding: 1.2rem;
-            margin: 1.2rem 0;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            border: 1px solid #e2e8f0;
-        }}
-        
+
+        /* Banners */
         .info-banner {{
-            background: linear-gradient(135deg, {COLORS['accent']}20, {COLORS['primary']}20);
-            border-left: 4px solid {COLORS['primary']};
-            border-radius: 0 12px 12px 0;
-            padding: 1rem 1.3rem;
-            margin: 1rem 0;
-            color: #1e293b;
+            background:{COLORS['surface']};
+            border-left:4px solid {COLORS['primary']};
+            padding:0.9rem 1.1rem; border-radius:0 10px 10px 0; font-size:0.85rem;
+            color:{COLORS['text_primary']};
         }}
-        
-        .pattern-card {{
-            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
-            color: #065f46;
-            border-radius: 16px;
-            padding: 1.4rem;
-            margin: 0.6rem 0;
-            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.15);
-            border: 1px solid rgba(16, 185, 129, 0.25);
-        }}
-        
-        .step-item {{
-            background: linear-gradient(135deg, #6366f115, #8b5cf615);
-            border-left: 4px solid {COLORS['primary']};
-            padding: 0.85rem 1.1rem;
-            margin: 0.4rem 0;
-            border-radius: 0 10px 10px 0;
-            transition: all 0.2s;
-            color: #1f2937;
-        }}
-        .step-item:hover {{ 
-            background: linear-gradient(135deg, #6366f125, #8b5cf625);
-            border-left-color: {COLORS['secondary']};
-        }}
-        .step-item b {{
-            color: #4F46E5;
-        }}
-        
-        .timeline-item {{
-            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-            border-radius: 12px;
-            padding: 1rem;
-            margin: 0.5rem 0;
-            border-left: 4px solid {COLORS['primary']};
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-        }}
-        
+
+        /* Botones Streamlit */
         .stButton > button {{
-            background: linear-gradient(135deg, #1e3a8a, #4338ca);
-            color: #ffffff;
-            border: none;
-            padding: 0.8rem 2rem;
-            font-size: 1rem;
-            font-weight: 600;
-            border-radius: 30px;
-            box-shadow: 0 4px 15px rgba(17, 24, 39, 0.35);
-            transition: all 0.3s ease;
+            background:{COLORS['primary']}; color:#0E1117; font-weight:700; border:1px solid {COLORS['border']};
+            padding:0.65rem 1.3rem; border-radius:8px; font-size:0.95rem;
+            transition:background .25s, box-shadow .25s;
         }}
-        .stButton > button:hover {{
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(17, 24, 39, 0.5);
-        }}
-        
-        .badge {{
-            display: inline-block;
-            padding: 0.3rem 0.8rem;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            margin: 0.2rem;
-        }}
-        
+        .stButton > button:hover {{ background:{COLORS['success']}; box-shadow:0 0 0 3px rgba(0,212,170,0.25); }}
+        .stButton > button:focus-visible {{ outline:3px solid {COLORS['secondary']}; outline-offset:2px; }}
+
+        /* Inputs */
+        textarea, input, select {{ background:{COLORS['surface']} !important; color:{COLORS['text_primary']} !important; border:1px solid {COLORS['border']} !important; }}
+        textarea:focus, input:focus, select:focus {{ outline:2px solid {COLORS['primary']}; }}
+
+        /* (Tabla genérica desactivada removida para evitar conflictos con f-string) */
+
+        /* Badges reutilizables */
+        .badge {{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:0.65rem; font-weight:600; border:1px solid {COLORS['border']}; margin:2px; background:{COLORS['surface']}; color:{COLORS['text_secondary']}; }}
+
+        /* Guía inicial */
         .guide-box {{
-            text-align: center;
-            padding: 3rem;
-            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
-            border-radius: 16px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            border: 2px dashed #cbd5e1;
+            text-align:center; padding:2.5rem 2rem; background:{COLORS['surface']}; border:2px dashed {COLORS['border']};
+            border-radius:14px; color:{COLORS['text_secondary']};
         }}
+        .guide-box h3 {{ color:{COLORS['text_primary']}; margin-top:0; }}
+
+        /* Marco directo aplicado al contenedor de Plotly (Streamlit genera .stPlotlyChart) */
+        .stPlotlyChart {{
+            background:{COLORS['surface']};
+            border:1px solid {COLORS['border']};
+            border-radius:14px;
+            padding:0.6rem 0.75rem 0.2rem;
+            box-sizing:border-box;
+        }}
+        /* Asegurar altura cuadrada para figuras específicas mediante data-title atributo inyectado */
+        .stPlotlyChart [data-testid="stPlotlyChart"], .stPlotlyChart iframe {{
+            height:400px !important;
+        }}
+        .chart-frame h4 {{
+            margin:0 0 0.4rem; font-size:0.85rem; font-weight:600; letter-spacing:.5px; color:{COLORS['text_secondary']};
+        }}
+        /* Tablas simples con anchos fijos */
+        .trace-table {{
+            width:100%;
+            border-collapse:collapse;
+            background:{COLORS['surface']};
+            border:1px solid {COLORS['border']};
+            border-radius:10px;
+            overflow:hidden;
+            font-size:.78rem;
+            margin-bottom:.8rem;
+        }}
+        .trace-table th {{
+            background:{COLORS['secondary']};
+            color:#FAFAFA;
+            font-weight:600;
+            text-transform:uppercase;
+            font-size:.68rem;
+            letter-spacing:.4px;
+            padding:.65rem .8rem;
+            text-align:left;
+            border-bottom:2px solid {COLORS['border']};
+        }}
+        .trace-table td {{
+            padding:.6rem .8rem;
+            border-bottom:1px solid {COLORS['border']};
+            vertical-align:middle;
+        }}
+        .trace-table tr:nth-child(even) {{ background:#121721; }}
+        .trace-table tr:nth-child(odd) {{ background:#161B23; }}
+        .trace-table tr:hover {{ background:#1E2530; }}
+        .trace-table .c-paso {{ width:50px; text-align:center; color:{COLORS['primary']}; font-weight:700; }}
+        .trace-table .c-linea {{ width:55px; text-align:center; color:{COLORS['text_secondary']}; }}
+        .trace-table .c-op {{ color:{COLORS['text_primary']}; font-family:'Consolas',monospace; font-size:.72rem; }}
+        .trace-table .c-vars {{ color:{COLORS['success']}; font-family:'Consolas',monospace; font-size:.72rem; }}
+        .trace-table .c-costo {{ width:75px; text-align:right; color:#f59e0b; font-weight:600; }}
+        /* QuickSort */
+        .trace-table .c-nivel {{ width:50px; text-align:center; }}
+        .trace-table .c-subarr {{ color:{COLORS['text_primary']}; font-family:'Consolas',monospace; font-size:.70rem; }}
+        .trace-table .c-pivot {{ width:55px; text-align:center; color:#f59e0b; font-weight:600; }}
+        .trace-table .c-men {{ color:{COLORS['success']}; font-family:'Consolas',monospace; font-size:.70rem; }}
+        .trace-table .c-eq {{ width:50px; text-align:center; color:{COLORS['text_secondary']}; font-family:'Consolas',monospace; }}
+        .trace-table .c-may {{ color:{COLORS['danger']}; font-family:'Consolas',monospace; font-size:.70rem; }}
+        .trace-table .c-nota {{ color:{COLORS['text_primary']}; font-size:.72rem; }}
+        .table-wrapper {{ overflow-x:auto; margin-bottom:.8rem; }}
     </style>
     """, unsafe_allow_html=True)
     
     # Header
     st.markdown("""
-    <div class="header">
+    <div class="header" role="banner">
         <h1>🔬 Analizador de Complejidades Algorítmicas</h1>
         <p>Universidad de Caldas • Ingeniería de Sistemas • Análisis y Diseño de Algoritmos</p>
     </div>
@@ -674,6 +668,10 @@ def main():
                     "archivo": "tests/ejemplos/trabajos_branch_bound.txt",
                     "desc": "Maximiza ganancia con plazos. Poda por cota superior."
                 },
+                "Minimax Alfa-Beta - Juego": {
+                    "archivo": "tests/ejemplos/minimax_alfa_beta.txt",
+                    "desc": "Búsqueda adversaria con poda alfa-beta para reducir ramas exploradas."
+                },
             },
             "🌐 Grafos (Complemento)": {
                 "BFS - O(V+E)": {
@@ -712,10 +710,10 @@ def main():
                 
                 # Mostrar descripción del algoritmo
                 st.markdown(f"""
-                <div style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); 
-                            border-radius: 8px; padding: 0.75rem; margin: 0.5rem 0;
-                            border-left: 3px solid #6366f1; font-size: 0.85rem;">
-                    📖 {ejemplo_desc}
+                <div style="background:{COLORS['surface']}; 
+                            border-radius:8px; padding:0.75rem; margin:0.5rem 0;
+                            border:1px solid {COLORS['border']}; border-left:3px solid {COLORS['primary']}; font-size:0.8rem; color:{COLORS['text_secondary']};">
+                    <span style='color:{COLORS['primary']};font-weight:600;'>📖 Descripción:</span> {ejemplo_desc}
                 </div>
                 """, unsafe_allow_html=True)
 
@@ -817,25 +815,25 @@ FIN"""
                     
                     c1, c2, c3 = st.columns(3)
                     with c1:
-                        st.markdown(f'''<div class="metric-card" style="border-top: 4px solid {o_style['color']};">
-                            <div class="metric-label">O (Cota Superior)</div>
-                            <div class="metric-value">{comp.get("O","?")}</div>
-                            <div class="metric-desc">{o_style['label']}</div>
-                            <span class="chip">Superior</span>
+                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{o_style['border']};background:{o_style['bg']};" role="group" aria-label="Cota superior">
+                            <div class="complexity-label">O (Cota Superior)</div>
+                            <div class="complexity-value">{comp.get("O","?")}</div>
+                            <div class="complexity-desc">{o_style['desc']}</div>
+                            <span class="complexity-chip">Superior</span>
                         </div>''', unsafe_allow_html=True)
                     with c2:
-                        st.markdown(f'''<div class="metric-card" style="border-top: 4px solid {t_style['color']};">
-                            <div class="metric-label">Θ (Cota Ajustada)</div>
-                            <div class="metric-value">{comp.get("Theta","?")}</div>
-                            <div class="metric-desc">{t_style['label']}</div>
-                            <span class="chip">Ajustada</span>
+                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{t_style['border']};background:{t_style['bg']};" role="group" aria-label="Cota ajustada">
+                            <div class="complexity-label">Θ (Cota Ajustada)</div>
+                            <div class="complexity-value">{comp.get("Theta","?")}</div>
+                            <div class="complexity-desc">{t_style['desc']}</div>
+                            <span class="complexity-chip">Ajustada</span>
                         </div>''', unsafe_allow_html=True)
                     with c3:
-                        st.markdown(f'''<div class="metric-card" style="border-top: 4px solid {w_style['color']};">
-                            <div class="metric-label">Ω (Cota Inferior)</div>
-                            <div class="metric-value">{comp.get("Omega","?")}</div>
-                            <div class="metric-desc">{w_style['label']}</div>
-                            <span class="chip">Inferior</span>
+                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{w_style['border']};background:{w_style['bg']};" role="group" aria-label="Cota inferior">
+                            <div class="complexity-label">Ω (Cota Inferior)</div>
+                            <div class="complexity-value">{comp.get("Omega","?")}</div>
+                            <div class="complexity-desc">{w_style['desc']}</div>
+                            <span class="complexity-chip">Inferior</span>
                         </div>''', unsafe_allow_html=True)
                     
                     # Interpretación
@@ -845,28 +843,28 @@ FIN"""
                     
                     # Gráficos con Plotly
                     if mostrar_grafico:
-                        st.markdown("#### 📊 Gráfico de Crecimiento")
                         fig_single = generate_single_chart(comp.get("O", "O(n)"))
-                        st.plotly_chart(fig_single, width='stretch')
-                    
+                        fig_single.update_layout(height=400)
+                        st.plotly_chart(fig_single, use_container_width=True)
+
                     if mostrar_comparacion:
-                        st.markdown("#### 📈 Comparación de Complejidades")
                         fig_comp = generate_comparison_chart()
-                        st.plotly_chart(fig_comp, width='stretch')
+                        fig_comp.update_layout(height=400)
+                        st.plotly_chart(fig_comp, use_container_width=True)
                     
                     # Razonamiento
                     if comp.get("Razonamiento"):
                         with st.expander("🧠 Razonamiento del Análisis", expanded=True):
                             st.markdown('''
-                            <div style="background: linear-gradient(135deg, #f1f5f9, #e2e8f0); border-radius: 12px; padding: 1rem;">
+                            <div style="background:{COLORS['surface']}; border:1px solid {COLORS['border']}; border-radius:12px; padding:1rem;">
                             ''', unsafe_allow_html=True)
                             for i, p in enumerate(comp["Razonamiento"], 1):
                                 st.markdown(f'''
-                                <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.15)); 
-                                            border-left: 4px solid #6366f1; padding: 0.9rem 1.2rem; 
-                                            margin: 0.5rem 0; border-radius: 0 10px 10px 0;">
-                                    <span style="color: #4f46e5; font-weight: 700;">Paso {i}:</span>
-                                    <span style="color: #1e293b;">{p}</span>
+                                <div style="background:{COLORS['surface']}; 
+                                            border-left:4px solid {COLORS['secondary']}; padding:0.75rem 1rem; 
+                                            margin:0.45rem 0; border-radius:0 8px 8px 0; font-size:0.75rem;">
+                                    <span style="color:{COLORS['primary']}; font-weight:700;">Paso {i}:</span>
+                                    <span style="color:{COLORS['text_secondary']};">{p}</span>
                                 </div>''', unsafe_allow_html=True)
                             st.markdown('</div>', unsafe_allow_html=True)
                     
@@ -882,11 +880,11 @@ FIN"""
         elif st.session_state.get("analyzed") and not st.session_state.input_text.strip():
             st.warning("⚠️ Ingresa un algoritmo para analizar.")
         else:
-            st.markdown('''<div class="guide-box">
-                <h3 style="color: #374151;">👈 Ingresa tu algoritmo</h3>
-                <p style="color: #6b7280;">Escribe pseudocódigo o describe el algoritmo en lenguaje natural.</p>
+            st.markdown(f'''<div class="guide-box" role="note" aria-label="Guía inicial">
+                <h3 style="color:{COLORS['primary']};">👈 Ingresa tu algoritmo</h3>
+                <p style="color:{COLORS['text_secondary']};">Escribe pseudocódigo o describe el algoritmo en lenguaje natural.</p>
                 <br>
-                <p style="color: #6b7280; font-size: 0.9rem;">
+                <p style="color:{COLORS['text_secondary']}; font-size: 0.85rem; line-height:1.4;">
                     ✅ Complejidad (O, Θ, Ω)<br>
                     ✅ Gráficos de crecimiento<br>
                     ✅ Patrones algorítmicos<br>
@@ -911,12 +909,14 @@ FIN"""
                 
                 if matches:
                     for m in matches[:3]:
-                        st.markdown(f'''<div class="pattern-card">
-                            <h3 style="margin:0;">🎯 {m.nombre}</h3>
-                                     <p><span class="badge" style="background:#065f4615;color:#065f46;">{m.confianza:.0%}</span>
-                                         <span class="badge" style="background:#065f4615;color:#065f46;">{m.complejidad_esperada}</span></p>
-                            <p><b>Técnica:</b> {m.tecnica}</p>
-                            <p>{m.descripcion}</p>
+                        st.markdown(f'''<div style="background:{COLORS['surface']};border:1px solid {COLORS['border']};border-left:4px solid {COLORS['secondary']};padding:1rem 1.1rem;border-radius:10px;margin:.55rem 0;">
+                            <h3 style="margin:0;color:{COLORS['primary']};font-size:1.05rem;">🎯 {m.nombre}</h3>
+                            <p style="margin:.4rem 0 .3rem;">
+                                <span class="badge" style="background:{COLORS['primary']};color:#0E1117;border-color:{COLORS['primary']};">{m.confianza:.0%}</span>
+                                <span class="badge" style="background:{COLORS['secondary']};color:#FAFAFA;border-color:{COLORS['secondary']};">{m.complejidad_esperada}</span>
+                            </p>
+                            <p style="color:{COLORS['text_secondary']};font-size:.75rem;"><b style="color:{COLORS['text_primary']};">Técnica:</b> {m.tecnica}</p>
+                            <p style="color:{COLORS['text_secondary']};font-size:.75rem;">{m.descripcion}</p>
                         </div>''', unsafe_allow_html=True)
                 else:
                     t = validator.match_template(pseudo)
@@ -950,38 +950,50 @@ FIN"""
                         # Tabla de traza
                         st.markdown("#### 📋 Tabla de Ejecución")
                         
-                        # Header de tabla
-                        st.markdown('''
-                        <table style="width:100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
-                            <thead>
-                                <tr style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;">
-                                    <th style="padding: 12px 15px; text-align: left; font-weight: 600;">Paso</th>
-                                    <th style="padding: 12px 15px; text-align: left; font-weight: 600;">Línea</th>
-                                    <th style="padding: 12px 15px; text-align: left; font-weight: 600;">Operación</th>
-                                    <th style="padding: 12px 15px; text-align: left; font-weight: 600;">Variables</th>
-                                    <th style="padding: 12px 15px; text-align: right; font-weight: 600;">Costo</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                        # Selector de cantidad de pasos a visualizar
+                        limite_default = 15
+                        limite = limite_default
+                        if len(pasos) > limite_default:
+                            col_lim, col_all = st.columns([1,1])
+                            with col_lim:
+                                limite = st.number_input(
+                                    "Pasos a mostrar", 1, len(pasos), limite_default, 1, key="trace_limit"
+                                )
+                            with col_all:
+                                if st.checkbox("Mostrar todos", value=False, key="trace_show_all"):
+                                    limite = len(pasos)
+                        
+                        # Generar tabla completa en un solo bloque
+                        rows_html = ""
+                        for i, p in enumerate(pasos[:limite]):
+                            vs = ", ".join([f"{k}={v}" for k, v in p.variables.items()]) if p.variables else "—"
+                            rows_html += f'''<tr>
+                                <td class="c-paso">{p.paso}</td>
+                                <td class="c-linea">L{p.linea}</td>
+                                <td class="c-op">{p.operacion[:50]}</td>
+                                <td class="c-vars">{vs[:60]}</td>
+                                <td class="c-costo">{p.costo_acumulado:.2f}μs</td>
+                            </tr>'''
+                        
+                        st.markdown(f'''
+                        <div class="table-wrapper">
+                        <table class="trace-table">
+                            <thead><tr>
+                                <th>Paso</th>
+                                <th>Línea</th>
+                                <th>Operación</th>
+                                <th>Variables</th>
+                                <th>Costo</th>
+                            </tr></thead>
+                            <tbody>{rows_html}</tbody>
+                        </table>
+                        </div>
                         ''', unsafe_allow_html=True)
                         
-                        for i, p in enumerate(pasos[:15]):
-                            vs = ", ".join([f"{k}={v}" for k, v in p.variables.items()]) if p.variables else "—"
-                            bg_color = "#f8fafc" if i % 2 == 0 else "#ffffff"
-                            st.markdown(f'''
-                                <tr style="background: {bg_color}; border-bottom: 1px solid #e5e7eb;">
-                                    <td style="padding: 10px 15px; color: #6366f1; font-weight: 700;">{p.paso}</td>
-                                    <td style="padding: 10px 15px; color: #6b7280;">L{p.linea}</td>
-                                    <td style="padding: 10px 15px; color: #1f2937; font-family: monospace;">{p.operacion[:40]}</td>
-                                    <td style="padding: 10px 15px; color: #059669; font-family: monospace;">{vs[:35]}</td>
-                                    <td style="padding: 10px 15px; color: #f59e0b; text-align: right; font-weight: 600;">{p.costo_acumulado:.2f}μs</td>
-                                </tr>
-                            ''', unsafe_allow_html=True)
-                        
-                        st.markdown('</tbody></table>', unsafe_allow_html=True)
-                        
-                        if len(pasos) > 15:
-                            st.info(f"📊 Mostrando 15/{len(pasos)} pasos")
+                        if len(pasos) > limite_default and limite != len(pasos):
+                            st.info(f"📊 Mostrando {limite}/{len(pasos)} pasos")
+                        elif limite == len(pasos) and len(pasos) > limite_default:
+                            st.success(f"✅ Mostrando todos los {len(pasos)} pasos")
                         
                         # Resumen de métricas
                         st.markdown("#### 📊 Resumen de Ejecución")
@@ -1011,38 +1023,121 @@ FIN"""
                                     paso_idx = st.slider("Paso", 1, len(pasos_q), 1, key="qs_step")
                                     pcur = pasos_q[paso_idx-1]
                                     st.info(f"Nivel {pcur['nivel']} • Subarreglo: {pcur['subarreglo']} • Pivote: {pcur['pivote'] if pcur['pivote'] is not None else '—'}")
-                                st.markdown('''
-                                <table style="width:100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
-                                    <thead>
-                                        <tr style="background: linear-gradient(135deg, #1e3a8a, #6d28d9); color: white;">
-                                            <th style="padding: 10px; text-align:left;">Nivel</th>
-                                            <th style="padding: 10px; text-align:left;">Subarreglo</th>
-                                            <th style="padding: 10px; text-align:left;">Pivote</th>
-                                            <th style="padding: 10px; text-align:left;">Menores</th>
-                                            <th style="padding: 10px; text-align:left;">=</th>
-                                            <th style="padding: 10px; text-align:left;">Mayores</th>
-                                            <th style="padding: 10px; text-align:left;">Nota</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                ''', unsafe_allow_html=True)
+                                def _fmt_list(lst):
+                                    if lst is None:
+                                        return '—'
+                                    s = '[' + ','.join(str(x) for x in lst) + ']'
+                                    return s if len(s) <= 22 else s[:19] + '…]'
+                                
+                                # Generar tabla QuickSort completa
+                                qs_rows = ""
                                 for i, p in enumerate(pasos_q[:20]):
-                                    bg = "#f8fafc" if i % 2 == 0 else "#ffffff"
-                                    st.markdown(f'''
-                                    <tr style="background:{bg}; border-bottom:1px solid #e5e7eb;">
-                                        <td style="padding:8px 10px;">{p['nivel']}</td>
-                                        <td style="padding:8px 10px;">{p['subarreglo']}</td>
-                                        <td style="padding:8px 10px; color:#f59e0b;">{p['pivote'] if p['pivote'] is not None else '—'}</td>
-                                        <td style="padding:8px 10px; color:#10b981;">{p['menores']}</td>
-                                        <td style="padding:8px 10px; color:#6b7280;">{p['iguales']}</td>
-                                        <td style="padding:8px 10px; color:#ef4444;">{p['mayores']}</td>
-                                        <td style="padding:8px 10px;">{p['nota']}</td>
-                                    </tr>
-                                    ''', unsafe_allow_html=True)
-                                st.markdown("</tbody></table>", unsafe_allow_html=True)
+                                    qs_rows += f'''<tr>
+                                        <td class="c-nivel">{p['nivel']}</td>
+                                        <td class="c-subarr">{_fmt_list(p['subarreglo'])}</td>
+                                        <td class="c-pivot">{p['pivote'] if p['pivote'] is not None else '—'}</td>
+                                        <td class="c-men">{_fmt_list(p['menores'])}</td>
+                                        <td class="c-eq">{_fmt_list(p['iguales'])}</td>
+                                        <td class="c-may">{_fmt_list(p['mayores'])}</td>
+                                        <td class="c-nota">{p['nota']}</td>
+                                    </tr>'''
+                                
+                                st.markdown(f'''
+                                <div class="table-wrapper">
+                                <table class="trace-table">
+                                    <thead><tr>
+                                        <th>Nivel</th>
+                                        <th>Subarreglo</th>
+                                        <th>Pivote</th>
+                                        <th>Menores</th>
+                                        <th>=</th>
+                                        <th>Mayores</th>
+                                        <th>Nota</th>
+                                    </tr></thead>
+                                    <tbody>{qs_rows}</tbody>
+                                </table>
+                                </div>
+                                ''', unsafe_allow_html=True)
                                 st.success(f"✅ Resultado final (ordenado): {res_q}")
                             except Exception:
                                 st.info("Proporciona un arreglo válido (ej.: 5,3,8,1,9) para ver el seguimiento CLRS.")
+                        # Visualización de camino óptimo para Dijkstra (independiente del pseudocódigo ejecutado)
+                        if det_id == 'dijkstra':
+                            st.markdown("---")
+                            st.markdown("### 🛣️ Camino Óptimo (Dijkstra)")
+                            st.caption("Introduce un grafo como lista de aristas: A-B:3, A-C:5, B-C:1 ...")
+                            graf_txt = st.text_input("Grafo (aristas peso)", value=st.session_state.get('dijk_graph', 'A-B:2, A-C:5, B-C:1, B-D:4, C-D:1'), key='dijk_graph')
+                            origen = st.text_input("Origen", value=st.session_state.get('dijk_src', 'A'), key='dijk_src')
+                            destino = st.text_input("Destino", value=st.session_state.get('dijk_dst', 'D'), key='dijk_dst')
+
+                            def parse_graph(text):
+                                edges = []
+                                for chunk in text.split(','):
+                                    chunk = chunk.strip()
+                                    if not chunk:
+                                        continue
+                                    try:
+                                        nodes_part, weight_part = chunk.split(':')
+                                        a, b = nodes_part.split('-')
+                                        w = float(weight_part)
+                                        edges.append((a.strip(), b.strip(), w))
+                                    except Exception:
+                                        pass
+                                return edges
+
+                            def build_adj(edges):
+                                adj = {}
+                                for a,b,w in edges:
+                                    adj.setdefault(a, []).append((b,w))
+                                    adj.setdefault(b, []).append((a,w))
+                                return adj
+
+                            def dijkstra(edges, src):
+                                adj = build_adj(edges)
+                                import heapq
+                                dist = {v: float('inf') for v in adj.keys()}
+                                prev = {v: None for v in adj.keys()}
+                                dist[src] = 0
+                                pq = [(0, src)]
+                                while pq:
+                                    d,u = heapq.heappop(pq)
+                                    if d>dist[u]:
+                                        continue
+                                    for v,w in adj[u]:
+                                        nd = d + w
+                                        if nd < dist.get(v, float('inf')):
+                                            dist[v]=nd
+                                            prev[v]=u
+                                            heapq.heappush(pq,(nd,v))
+                                return dist, prev, adj
+
+                            edges = parse_graph(graf_txt)
+                            if edges:
+                                dist, prev, adj = dijkstra(edges, origen)
+                                if destino not in dist or dist[destino] == float('inf'):
+                                    st.warning("No hay camino alcanzable entre origen y destino.")
+                                else:
+                                    # Reconstruir camino
+                                    path = []
+                                    cur = destino
+                                    while cur is not None:
+                                        path.append(cur)
+                                        cur = prev[cur]
+                                    path = list(reversed(path))
+                                    st.success(f"Costo mínimo: {dist[destino]:.2f}")
+                                    chips = ' '.join([f"<span style='background:#1e3a8a;color:white;padding:4px 10px;margin:2px;border-radius:16px;font-size:13px;'>{n}</span>" for n in path])
+                                    st.markdown(f"<div style='margin:6px 0;'>{chips}</div>", unsafe_allow_html=True)
+                                    # DOT sencillo del camino
+                                    dot_lines = ["digraph Camino {", "rankdir=LR;", "node [shape=circle, style=filled, fillcolor='#dbeafe', fontname='Arial'];"]
+                                    for i in range(len(path)-1):
+                                        # obtener peso
+                                        w = next((w for v,w in adj[path[i]] if v==path[i+1]), '?')
+                                        dot_lines.append(f"\"{path[i]}\" -> \"{path[i+1]}\" [label='{w}'];")
+                                    dot_lines.append("}")
+                                    st.code('\n'.join(dot_lines), language='dot')
+                                    st.caption("Código DOT del camino óptimo. Visualiza en Graphviz Online.")
+                            else:
+                                st.info("Formato de grafo inválido o vacío.")
                     else:
                         st.info("No se generaron pasos de traza.")
                 except Exception as e:
@@ -1076,6 +1171,12 @@ FIN"""
             elif 'QUICKSORT' in codigo_actual or 'QUICK_SORT' in codigo_actual:
                 detected_algo = 'quicksort'
                 algo_name = "QuickSort (divide y conquista)"
+            elif 'MINIMAX' in codigo_actual or ('ALFA' in codigo_actual and 'BETA' in codigo_actual) or 'ALPHA' in codigo_actual:
+                detected_algo = 'minimax'
+                algo_name = "Minimax / Podas α-β"
+            elif 'TSP' in codigo_actual or 'VIAJANTE' in codigo_actual or ('BRANCH' in codigo_actual and 'BOUND' in codigo_actual):
+                detected_algo = 'tspbb'
+                algo_name = "TSP Branch & Bound"
             elif 'FACTORIAL' in codigo_actual or 'FACT(' in codigo_actual:
                 detected_algo = 'factorial'
                 algo_name = "Factorial"
@@ -1128,6 +1229,13 @@ FIN"""
                         tree_n = st.slider("Número de items:", 2, 6, 4, key="tree_n_param")
                     elif detected_algo == 'nqueens':
                         tree_n = st.slider("Tamaño del tablero (N):", 3, 6, 4, key="tree_n_param")
+                    elif detected_algo == 'minimax':
+                        st.slider("Profundidad (niveles)", 1, 6, 3, key="mm_depth")
+                        st.slider("Factor de ramificación", 2, 5, 2, key="mm_branch")
+                        tree_n = st.session_state.get('mm_depth', 3)  # reutilizado para control visual
+                    elif detected_algo == 'tspbb':
+                        st.slider("Ciudades", 3, 8, 5, key="tsp_n")
+                        tree_n = st.session_state.get('tsp_n', 5)
                     else:
                         tree_n = st.slider("Profundidad:", 1, 8, 4, key="tree_n_param")
                 
@@ -1138,6 +1246,14 @@ FIN"""
                         use_memo = st.checkbox("🔴 Mostrar podas (conflictos)", value=True, key="tree_memo")
                         if use_memo:
                             st.success("✂️ Poda ACTIVADA: se resaltarán nodos en rojo punteado.")
+                    elif detected_algo == 'minimax':
+                        st.checkbox("✂️ Poda α-β", value=True, key="mm_ab")
+                        use_memo = False  # manejo separado
+                        st.caption("MAX en azul, MIN en naranja, hojas grises, podas rojo punteado.")
+                    elif detected_algo == 'tspbb':
+                        st.checkbox("✂️ Poda por bound", value=True, key="tsp_bound")
+                        use_memo = False
+                        st.caption("Nodos podados si bound ≥ mejor ruta actual.")
                     else:
                         use_memo = False
                         st.markdown("<br>", unsafe_allow_html=True)
@@ -1232,6 +1348,42 @@ FIN"""
                         }
                     elif detected_algo == 'factorial':
                         result = generate_recursion_tree_with_pruning(entrada_txt, tree_n, use_memo)
+                    elif detected_algo == 'minimax':
+                        mm_params = {
+                            'depth': st.session_state.get('mm_depth', 3),
+                            'branching': st.session_state.get('mm_branch', 2),
+                            'alpha_beta': st.session_state.get('mm_ab', True)
+                        }
+                        result = generate_recursion_tree_visualization('minimax', mm_params)
+                        # Fallback si módulo cacheado no reconoce minimax
+                        if result.get('error') and 'minimax' in result['error']:
+                            if generate_minimax_tree_fn:
+                                nodes, edges, mm_stats = generate_minimax_tree_fn(
+                                    mm_params['depth'], mm_params['branching'], mm_params['alpha_beta']
+                                )
+                                dot_code = tree_to_dot(nodes, edges, f"Minimax (prof={mm_params['depth']}, b={mm_params['branching']})" + (" α-β" if mm_params['alpha_beta'] else ""))
+                                result = {
+                                    'dot_code': dot_code,
+                                    'stats': mm_stats,
+                                    'nodes': nodes,
+                                    'edges': edges,
+                                    'title': 'Minimax'
+                                }
+                            else:
+                                result = {
+                                    'dot_code': '',
+                                    'stats': {},
+                                    'nodes': [],
+                                    'edges': [],
+                                    'title': 'Minimax',
+                                    'error': 'Función generate_minimax_tree no disponible tras recarga.'
+                                }
+                    elif detected_algo == 'tspbb':
+                        tsp_params = {
+                            'cities': st.session_state.get('tsp_n', 5),
+                            'bound_pruning': st.session_state.get('tsp_bound', True)
+                        }
+                        result = generate_recursion_tree_visualization('tspbb', tsp_params)
                     else:
                         result = generate_recursion_tree_with_pruning(entrada_txt, tree_n, use_memo)
                     

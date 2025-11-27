@@ -1,0 +1,17 @@
+ALGORITMO Maximo_Arreglo(A, n)
+// Encuentra el elemento máximo en un arreglo
+// Recorrido lineal simple
+ENTRADA: A (arreglo de enteros), n (tamaño del arreglo)
+SALIDA: El valor máximo en el arreglo
+
+INICIO
+    maximo <- A[0]
+    
+    PARA i <- 1 HASTA n-1 HACER
+        SI A[i] > maximo ENTONCES
+            maximo <- A[i]
+        FIN_SI
+    FIN_PARA
+    
+    RETORNAR maximo
+FIN

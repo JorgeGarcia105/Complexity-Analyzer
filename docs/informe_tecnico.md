@@ -1,6 +1,6 @@
 # Informe Técnico: Analizador de Complejidades Algorítmicas
 
-**Fecha**: Diciembre 2024 | **Versión**: 1.0
+**Fecha**: Diciembre 2025 | **Versión**: 1.0
 
 ---
 

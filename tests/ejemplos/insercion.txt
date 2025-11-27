@@ -1,0 +1,18 @@
+ALGORITMO Insercion(A, n)
+// Ordena un arreglo usando el método de inserción
+// Inserta cada elemento en su posición correcta
+ENTRADA: A (arreglo de enteros), n (tamaño del arreglo)
+SALIDA: A ordenado de menor a mayor
+
+INICIO
+    PARA i <- 1 HASTA n-1 HACER
+        clave <- A[i]
+        j <- i - 1
+        MIENTRAS j >= 0 Y A[j] > clave HACER
+            A[j+1] <- A[j]
+            j <- j - 1
+        FIN_MIENTRAS
+        A[j+1] <- clave
+    FIN_PARA
+    RETORNAR A
+FIN

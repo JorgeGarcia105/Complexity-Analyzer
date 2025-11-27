@@ -1,0 +1,18 @@
+ALGORITMO Potencia_Rapida(base, exponente)
+// Calcula base^exponente usando exponenciación binaria
+// Divide el exponente a la mitad en cada paso
+ENTRADA: base (número), exponente (entero no negativo)
+SALIDA: base elevado a la potencia exponente
+
+INICIO
+    SI exponente = 0 ENTONCES
+        RETORNAR 1
+    FIN_SI
+    
+    SI exponente es par ENTONCES
+        mitad <- LLAMAR Potencia_Rapida(base, exponente/2)
+        RETORNAR mitad * mitad
+    SINO
+        RETORNAR base * LLAMAR Potencia_Rapida(base, exponente-1)
+    FIN_SI
+FIN

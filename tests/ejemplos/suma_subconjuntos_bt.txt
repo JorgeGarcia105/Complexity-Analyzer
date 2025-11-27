@@ -1,0 +1,39 @@
+ALGORITMO Suma_Subconjuntos_Backtracking(conjunto, objetivo, indice, suma_actual, solucion)
+// Encuentra subconjuntos que sumen exactamente el objetivo
+// Backtracking - Visto en clase
+ENTRADA: conjunto (arreglo), objetivo (suma deseada)
+SALIDA: Todos los subconjuntos válidos
+
+INICIO
+    // Caso base: encontramos una solución
+    SI suma_actual = objetivo ENTONCES
+        IMPRIMIR solucion
+        RETORNAR
+    FIN_SI
+    
+    // Poda: si la suma excede, no continuar
+    SI suma_actual > objetivo O indice >= tamaño(conjunto) ENTONCES
+        RETORNAR
+    FIN_SI
+    
+    // Opción 1: Incluir elemento actual
+    AGREGAR conjunto[indice] a solucion
+    LLAMAR Suma_Subconjuntos_Backtracking(
+        conjunto, objetivo, indice + 1, 
+        suma_actual + conjunto[indice], solucion
+    )
+    
+    // Backtrack: Quitar elemento
+    QUITAR último elemento de solucion
+    
+    // Opción 2: No incluir elemento actual
+    LLAMAR Suma_Subconjuntos_Backtracking(
+        conjunto, objetivo, indice + 1, 
+        suma_actual, solucion
+    )
+FIN
+
+// Ejemplo de uso:
+// conjunto = [3, 1, 2, 4]
+// objetivo = 6
+// Soluciones: [3, 1, 2], [2, 4]

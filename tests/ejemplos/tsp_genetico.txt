@@ -1,0 +1,107 @@
+ALGORITMO Genetico_TSP(ciudades, tamPoblacion, numGeneraciones, tasaMutacion)
+// Algoritmo Genético para el Problema del Viajante
+// Complejidad: O(generaciones × población × n²) - Metaheurística
+ENTRADA: ciudades (coordenadas), tamPoblacion, numGeneraciones, tasaMutacion
+SALIDA: mejorRuta, mejorCosto
+
+INICIO
+    n <- número de ciudades
+    
+    // === INICIALIZACIÓN ===
+    poblacion <- lista de tamPoblacion rutas aleatorias
+    PARA i <- 0 HASTA tamPoblacion - 1 HACER
+        poblacion[i] <- permutacion_aleatoria(0 hasta n-1)
+    FIN_PARA
+    
+    mejorGlobal <- NULO
+    mejorCostoGlobal <- INFINITO
+    
+    // === EVOLUCIÓN ===
+    PARA generacion <- 1 HASTA numGeneraciones HACER
+        
+        // 1. EVALUACIÓN FITNESS (menor distancia = mejor)
+        fitness <- lista vacía
+        PARA cada ruta en poblacion HACER
+            costo <- calcular_distancia_total(ruta, ciudades)
+            AGREGAR (1 / costo) a fitness  // Invertir para maximizar
+            
+            SI costo < mejorCostoGlobal ENTONCES
+                mejorCostoGlobal <- costo
+                mejorGlobal <- copiar(ruta)
+            FIN_SI
+        FIN_PARA
+        
+        // 2. SELECCIÓN (Torneo binario)
+        nuevaPoblacion <- lista vacía
+        MIENTRAS tamaño(nuevaPoblacion) < tamPoblacion HACER
+            padre1 <- seleccion_torneo(poblacion, fitness)
+            padre2 <- seleccion_torneo(poblacion, fitness)
+            
+            // 3. CRUCE (Order Crossover - OX)
+            hijo <- cruce_OX(padre1, padre2)
+            
+            // 4. MUTACIÓN (Intercambio 2-opt)
+            SI aleatorio() < tasaMutacion ENTONCES
+                hijo <- mutacion_2opt(hijo)
+            FIN_SI
+            
+            AGREGAR hijo a nuevaPoblacion
+        FIN_MIENTRAS
+        
+        // Elitismo: mantener mejor individuo
+        poblacion <- nuevaPoblacion
+        poblacion[0] <- mejorGlobal
+    FIN_PARA
+    
+    RETORNAR mejorGlobal, mejorCostoGlobal
+FIN
+
+FUNCION seleccion_torneo(poblacion, fitness)
+    i <- aleatorio(0, tamaño(poblacion)-1)
+    j <- aleatorio(0, tamaño(poblacion)-1)
+    SI fitness[i] > fitness[j] ENTONCES
+        RETORNAR poblacion[i]
+    SINO
+        RETORNAR poblacion[j]
+    FIN_SI
+FIN
+
+FUNCION cruce_OX(padre1, padre2)
+    // Order Crossover preserva orden relativo
+    n <- tamaño(padre1)
+    inicio <- aleatorio(0, n-1)
+    fin <- aleatorio(inicio, n-1)
+    
+    hijo <- arreglo de -1 de tamaño n
+    
+    // Copiar segmento de padre1
+    PARA i <- inicio HASTA fin HACER
+        hijo[i] <- padre1[i]
+    FIN_PARA
+    
+    // Completar con elementos de padre2 en orden
+    pos <- (fin + 1) MOD n
+    PARA cada gen en padre2 (desde fin+1 circular) HACER
+        SI gen no está en hijo ENTONCES
+            hijo[pos] <- gen
+            pos <- (pos + 1) MOD n
+        FIN_SI
+    FIN_PARA
+    
+    RETORNAR hijo
+FIN
+
+FUNCION mutacion_2opt(ruta)
+    // Invierte un segmento aleatorio
+    n <- tamaño(ruta)
+    i <- aleatorio(0, n-2)
+    j <- aleatorio(i+1, n-1)
+    
+    MIENTRAS i < j HACER
+        INTERCAMBIAR ruta[i], ruta[j]
+        i <- i + 1
+        j <- j - 1
+    FIN_MIENTRAS
+    
+    RETORNAR ruta
+FIN

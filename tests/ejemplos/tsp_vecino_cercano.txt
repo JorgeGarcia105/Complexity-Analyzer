@@ -1,0 +1,48 @@
+ALGORITMO TSP_VecinoCercano(grafo, ciudadInicio)
+// Heurística del vecino más cercano para el Problema del Viajante
+// Complejidad: O(n²) - Aproximación, no garantiza óptimo
+ENTRADA: grafo (matriz de distancias), ciudadInicio (nodo inicial)
+SALIDA: ruta (secuencia de ciudades), costoTotal
+
+INICIO
+    n <- número de ciudades
+    visitado <- arreglo de FALSO de tamaño n
+    ruta <- lista vacía
+    costoTotal <- 0
+    ciudadActual <- ciudadInicio
+    
+    // Agregar ciudad inicial a la ruta
+    AGREGAR ciudadActual a ruta
+    visitado[ciudadActual] <- VERDADERO
+    ciudadesVisitadas <- 1
+    
+    // Visitar todas las ciudades restantes
+    MIENTRAS ciudadesVisitadas < n HACER
+        mejorVecino <- -1
+        mejorDistancia <- INFINITO
+        
+        // Buscar vecino no visitado más cercano
+        PARA cada ciudad c de 0 hasta n-1 HACER
+            SI visitado[c] = FALSO ENTONCES
+                distancia <- grafo[ciudadActual][c]
+                SI distancia < mejorDistancia ENTONCES
+                    mejorDistancia <- distancia
+                    mejorVecino <- c
+                FIN_SI
+            FIN_SI
+        FIN_PARA
+        
+        // Moverse al vecino más cercano
+        ciudadActual <- mejorVecino
+        visitado[ciudadActual] <- VERDADERO
+        AGREGAR ciudadActual a ruta
+        costoTotal <- costoTotal + mejorDistancia
+        ciudadesVisitadas <- ciudadesVisitadas + 1
+    FIN_MIENTRAS
+    
+    // Regresar a la ciudad inicial (cerrar ciclo)
+    costoTotal <- costoTotal + grafo[ciudadActual][ciudadInicio]
+    AGREGAR ciudadInicio a ruta
+    
+    RETORNAR ruta, costoTotal
+FIN

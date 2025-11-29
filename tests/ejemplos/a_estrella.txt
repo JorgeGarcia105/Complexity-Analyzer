@@ -1,0 +1,71 @@
+ALGORITMO A_Estrella(grafo, inicio, meta, h)
+// Algoritmo A* para búsqueda de camino óptimo con heurística
+// Complejidad: O(E log V) en el mejor caso - Óptimo si h es admisible
+ENTRADA: grafo (lista adyacencia con pesos), inicio, meta, h (función heurística)
+SALIDA: camino (lista de nodos), costo
+
+INICIO
+    // g(n) = costo real desde inicio hasta n
+    // h(n) = estimación heurística de n hasta meta (admisible: nunca sobreestima)
+    // f(n) = g(n) + h(n) = costo total estimado
+    
+    abiertos <- nueva ColaPrioridad()  // Por f(n) menor
+    cerrados <- conjunto vacío
+    g <- diccionario (inicializar todo en INFINITO)
+    padre <- diccionario (inicializar todo en NULO)
+    
+    g[inicio] <- 0
+    f_inicio <- g[inicio] + h(inicio, meta)
+    INSERTAR abiertos (inicio, f_inicio)
+    
+    MIENTRAS abiertos no esté vacía HACER
+        actual <- EXTRAER_MINIMO(abiertos)
+        
+        // ¿Llegamos a la meta?
+        SI actual = meta ENTONCES
+            RETORNAR reconstruir_camino(padre, meta), g[meta]
+        FIN_SI
+        
+        AGREGAR actual a cerrados
+        
+        // Explorar vecinos
+        PARA cada (vecino, peso) en grafo[actual] HACER
+            SI vecino en cerrados ENTONCES
+                CONTINUAR  // Ya procesado
+            FIN_SI
+            
+            g_tentativo <- g[actual] + peso
+            
+            SI g_tentativo < g[vecino] ENTONCES
+                // Encontramos mejor camino a vecino
+                padre[vecino] <- actual
+                g[vecino] <- g_tentativo
+                f_vecino <- g[vecino] + h(vecino, meta)
+                
+                SI vecino no está en abiertos ENTONCES
+                    INSERTAR abiertos (vecino, f_vecino)
+                SINO
+                    ACTUALIZAR_PRIORIDAD abiertos (vecino, f_vecino)
+                FIN_SI
+            FIN_SI
+        FIN_PARA
+    FIN_MIENTRAS
+    
+    RETORNAR [], INFINITO  // No hay camino
+FIN
+
+FUNCION reconstruir_camino(padre, nodo)
+    camino <- lista vacía
+    actual <- nodo
+    MIENTRAS actual ≠ NULO HACER
+        INSERTAR_INICIO camino actual
+        actual <- padre[actual]
+    FIN_MIENTRAS
+    RETORNAR camino
+FIN
+
+// Ejemplo de heurística admisible (distancia Manhattan para grids):
+// h(n, meta) = |n.x - meta.x| + |n.y - meta.y|
+
+// Ejemplo de heurística admisible (distancia Euclidiana):
+// h(n, meta) = sqrt((n.x - meta.x)² + (n.y - meta.y)²)

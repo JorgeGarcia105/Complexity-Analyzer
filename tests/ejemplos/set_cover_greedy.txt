@@ -1,0 +1,56 @@
+ALGORITMO Greedy_SetCover(universo, conjuntos)
+// Algoritmo Greedy para Set Cover (Cubrimiento de Conjuntos)
+// Problema NP-completo con aproximación O(log n)
+// Complejidad: O(m × n) donde m = |conjuntos|, n = |universo|
+ENTRADA: universo U (conjunto de elementos), conjuntos S (colección de subconjuntos)
+SALIDA: cobertura C (subcolección que cubre U)
+
+INICIO
+    elementosSinCubrir <- copiar(universo)
+    cobertura <- lista vacía
+    
+    MIENTRAS elementosSinCubrir no esté vacío HACER
+        // Elegir conjunto que cubra más elementos sin cubrir
+        mejorConjunto <- NULO
+        maxCubiertos <- 0
+        
+        PARA cada conjunto S_i en conjuntos HACER
+            // Contar cuántos elementos sin cubrir tiene S_i
+            cubiertos <- |S_i ∩ elementosSinCubrir|
+            
+            SI cubiertos > maxCubiertos ENTONCES
+                maxCubiertos <- cubiertos
+                mejorConjunto <- S_i
+            FIN_SI
+        FIN_PARA
+        
+        SI mejorConjunto = NULO ENTONCES
+            RETORNAR "No existe cobertura válida"
+        FIN_SI
+        
+        // Agregar mejor conjunto a la cobertura
+        AGREGAR mejorConjunto a cobertura
+        
+        // Actualizar elementos sin cubrir
+        elementosSinCubrir <- elementosSinCubrir - mejorConjunto
+    FIN_MIENTRAS
+    
+    RETORNAR cobertura
+FIN
+
+// === ANÁLISIS DE APROXIMACIÓN ===
+// Sea OPT el número óptimo de conjuntos
+// Greedy garantiza usar a lo más OPT × H(n) conjuntos
+// donde H(n) = 1 + 1/2 + 1/3 + ... + 1/n ≈ ln(n)
+// Factor de aproximación: O(log n)
+
+// === EJEMPLO ===
+// universo = {1, 2, 3, 4, 5}
+// conjuntos = {
+//     S1: {1, 2, 3}
+//     S2: {2, 4}
+//     S3: {3, 4, 5}
+//     S4: {1, 5}
+// }
+// Greedy podría elegir: S1 (cubre 1,2,3), S3 (cubre 4,5)
+// Cobertura = {S1, S3} con 2 conjuntos

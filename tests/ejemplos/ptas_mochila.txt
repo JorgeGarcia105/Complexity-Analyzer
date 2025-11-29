@@ -1,0 +1,84 @@
+ALGORITMO PTAS_Mochila(items, capacidad, epsilon)
+// Esquema de Aproximación Polinomial (PTAS) para Mochila 0/1
+// Garantiza solución con valor ≥ (1-ε) × OPT
+// Complejidad: O(n³/ε) - polinomial en n para ε fijo
+ENTRADA: items (lista de (peso, valor)), capacidad W, epsilon ε
+SALIDA: valorAprox, itemsSeleccionados
+
+INICIO
+    n <- número de items
+    
+    // 1. Encontrar valor máximo
+    valorMax <- 0
+    PARA cada (peso, valor) en items HACER
+        SI valor > valorMax ENTONCES
+            valorMax <- valor
+        FIN_SI
+    FIN_PARA
+    
+    // 2. Factor de escala para redondear valores
+    // K = (ε × valorMax) / n
+    K <- (epsilon × valorMax) / n
+    
+    // 3. Crear versión escalada del problema
+    itemsEscalados <- lista vacía
+    PARA cada (peso, valor) en items HACER
+        valorEscalado <- PISO(valor / K)
+        AGREGAR (peso, valorEscalado) a itemsEscalados
+    FIN_PARA
+    
+    // 4. Resolver problema escalado con DP
+    // Nota: valores escalados están en rango [0, n/ε]
+    maxValorEscalado <- n × TECHO(1/epsilon)
+    
+    // dp[j] = peso mínimo para lograr valor exactamente j
+    dp <- arreglo de tamaño (maxValorEscalado + 1) con valor INFINITO
+    dp[0] <- 0
+    seleccion <- arreglo de listas vacías de tamaño (maxValorEscalado + 1)
+    seleccion[0] <- []
+    
+    PARA i <- 0 HASTA n-1 HACER
+        (peso_i, valor_i) <- itemsEscalados[i]
+        
+        // Recorrer valores de mayor a menor (evitar usar item múltiples veces)
+        PARA j <- maxValorEscalado HASTA valor_i HACER
+            nuevoPeso <- dp[j - valor_i] + peso_i
+            
+            SI nuevoPeso <= capacidad Y nuevoPeso < dp[j] ENTONCES
+                dp[j] <- nuevoPeso
+                seleccion[j] <- seleccion[j - valor_i] + [i]
+            FIN_SI
+        FIN_PARA
+    FIN_PARA
+    
+    // 5. Encontrar mejor valor alcanzable
+    mejorValorEscalado <- 0
+    PARA j <- maxValorEscalado HASTA 0 HACER
+        SI dp[j] ≠ INFINITO ENTONCES
+            mejorValorEscalado <- j
+            SALIR DEL CICLO
+        FIN_SI
+    FIN_PARA
+    
+    // 6. Calcular valor real de la solución
+    itemsSeleccionados <- seleccion[mejorValorEscalado]
+    valorReal <- 0
+    PARA cada indice en itemsSeleccionados HACER
+        valorReal <- valorReal + items[indice].valor
+    FIN_PARA
+    
+    RETORNAR valorReal, itemsSeleccionados
+FIN
+
+// === GARANTÍA DE APROXIMACIÓN ===
+// Si OPT es el valor óptimo real:
+//   valorAprox ≥ (1 - ε) × OPT
+//
+// Ejemplo: ε = 0.1 garantiza al menos 90% del óptimo
+//          ε = 0.01 garantiza al menos 99% del óptimo
+//
+// Trade-off: menor ε = mejor aproximación pero más tiempo
+
+// === FPTAS (Fully Polynomial) ===
+// Complejidad: O(n³/ε) 
+// Polinomial tanto en n como en 1/ε

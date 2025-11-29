@@ -1,0 +1,84 @@
+ALGORITMO RecocidoSimulado_TSP(ciudades, tempInicial, tempFinal, factorEnfriamiento)
+// Recocido Simulado (Simulated Annealing) para TSP
+// Metaheurística inspirada en metalurgia - acepta soluciones peores probabilísticamente
+// Complejidad: O(iteraciones × n) donde iteraciones depende de parámetros
+ENTRADA: ciudades, tempInicial, tempFinal, factorEnfriamiento (ej: 0.995)
+SALIDA: mejorRuta, mejorCosto
+
+INICIO
+    n <- número de ciudades
+    
+    // Solución inicial aleatoria
+    solucionActual <- permutacion_aleatoria(0 hasta n-1)
+    costoActual <- calcular_distancia_total(solucionActual, ciudades)
+    
+    mejorSolucion <- copiar(solucionActual)
+    mejorCosto <- costoActual
+    
+    temperatura <- tempInicial
+    iteracion <- 0
+    
+    MIENTRAS temperatura > tempFinal HACER
+        // Generar vecino (intercambio 2-opt aleatorio)
+        vecino <- copiar(solucionActual)
+        i <- aleatorio(0, n-2)
+        j <- aleatorio(i+1, n-1)
+        
+        // Invertir segmento [i..j] (movimiento 2-opt)
+        MIENTRAS i < j HACER
+            INTERCAMBIAR vecino[i], vecino[j]
+            i <- i + 1
+            j <- j - 1
+        FIN_MIENTRAS
+        
+        costoVecino <- calcular_distancia_total(vecino, ciudades)
+        delta <- costoVecino - costoActual
+        
+        // Criterio de aceptación de Metropolis
+        SI delta < 0 ENTONCES
+            // Mejora: aceptar siempre
+            solucionActual <- vecino
+            costoActual <- costoVecino
+        SINO
+            // No mejora: aceptar con probabilidad e^(-delta/T)
+            probabilidad <- exp(-delta / temperatura)
+            SI aleatorio() < probabilidad ENTONCES
+                solucionActual <- vecino
+                costoActual <- costoVecino
+            FIN_SI
+        FIN_SI
+        
+        // Actualizar mejor solución encontrada
+        SI costoActual < mejorCosto ENTONCES
+            mejorSolucion <- copiar(solucionActual)
+            mejorCosto <- costoActual
+        FIN_SI
+        
+        // Enfriar temperatura (esquema geométrico)
+        temperatura <- temperatura × factorEnfriamiento
+        iteracion <- iteracion + 1
+    FIN_MIENTRAS
+    
+    RETORNAR mejorSolucion, mejorCosto
+FIN
+
+// --- VARIANTES DE ENFRIAMIENTO ---
+// Geométrico: T = T × α (α ≈ 0.95-0.99)
+// Lineal: T = T - δ
+// Logarítmico: T = T₀ / log(1 + k)
+
+// --- PARÁMETROS TÍPICOS ---
+// tempInicial: Suficiente para aceptar ~80% movimientos iniciales
+// tempFinal: 0.001 - 1 (depende del problema)
+// factorEnfriamiento: 0.95-0.999 (más lento = mejor calidad)
+
+FUNCION calcular_distancia_total(ruta, ciudades)
+    total <- 0
+    n <- tamaño(ruta)
+    PARA i <- 0 HASTA n-1 HACER
+        ciudad1 <- ciudades[ruta[i]]
+        ciudad2 <- ciudades[ruta[(i+1) MOD n]]
+        total <- total + distancia_euclidiana(ciudad1, ciudad2)
+    FIN_PARA
+    RETORNAR total
+FIN

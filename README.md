@@ -273,15 +273,30 @@ La validación con IA es **opcional**. Sin ella, el análisis funciona perfectam
 1. Ve a [Google AI Studio](https://aistudio.google.com/app/apikey)
 2. Inicia sesión con tu cuenta de Google
 3. Crea una nueva API Key (es **GRATIS**)
-4. En la aplicación web, pega la key en el campo de configuración
+4. Configura la key usando **una** de estas opciones:
+
+#### Opción A: Archivo `.env` (Recomendado para desarrollo)
+
+```bash
+# Desde la raíz del proyecto
+cp .env.example .env
+# Edita .env y agrega tu key:
+# GEMINI_API_KEY=AIzaSyTU_KEY_AQUI
+```
+
+> ⚠️ **Importante:** No subas `.env` a git (ya está en `.gitignore`)
+
+#### Opción B: Ingresar manualmente en la UI
+
+En la aplicación web, pega la key en el campo de configuración de la barra lateral.
 
 ```
 ┌─────────────────────────────────────┐
-│ 🔑 Configuración Gemini            │
+│ 🔑 Configuración LLM               │
 │                                     │
-│ API Key: [AIzaSy____________]       │
-│                                     │
-│ [✓] Validar con IA                  │
+│ Modelo: [✨ Google Gemini]          │
+│ API Key: [••••••••••••••]           │
+│ ✓ Configurada en .env               │
 └─────────────────────────────────────┘
 ```
 
@@ -292,8 +307,8 @@ La validación con IA es **opcional**. Sin ella, el análisis funciona perfectam
 ### Interfaz Web (Principal)
 
 ```bash
-cd webapp
-python -m streamlit run app.py
+cd AnalizadorComplejidades
+streamlit run webapp/app.py
 # Abre automáticamente: http://localhost:8501
 ```
 
@@ -305,6 +320,14 @@ python -m streamlit run app.py
 | 🔄 **Traza** | Ejecución paso a paso del algoritmo |
 | 🌳 **Árboles** | Visualización de recursión con podas |
 | 📐 **Diagramas** | Código DOT para Graphviz |
+| 🤖 **IA** | Validación automática con Gemini |
+| 💬 **Chat** | Chat interactivo con Gemini sobre el algoritmo |
+
+El chat incluye:
+- 🤖 Asistente especializado en algoritmos (contexto del código analizado)
+- 💡 Preguntas sugeridas (explica, optimiza, complejidad, ejemplos)
+- 🔄 Historial con truncado automático (controla tokens)
+- 🗑️ Botón para limpiar conversación
 
 ### Biblioteca de Ejemplos
 

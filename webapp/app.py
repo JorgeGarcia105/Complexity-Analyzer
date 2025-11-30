@@ -13,6 +13,7 @@ import math
 import pandas as pd
 import plotly.graph_objects as go
 from dataclasses import dataclass
+from dotenv import load_dotenv
 
 try:
     from src.parser import NaturalLanguageParser
@@ -40,6 +41,9 @@ try:
 except ImportError as e:
     st.error(f"Error al importar módulos: {e}")
     st.stop()
+
+# Cargar variables de entorno desde .env (opcional, no subir .env a git)
+load_dotenv()
 
 GEMINI_AVAILABLE = False
 try:
@@ -84,11 +88,54 @@ def get_complexity_style(complexity: str) -> dict:
 
 
 class GeminiClient:
-    def __init__(self, api_key: str):
+    """Cliente para la API de Google Gemini.
+    
+    Documentación oficial: https://ai.google.dev/gemini-api/docs/quickstart
+    """
+    def __init__(self, api_key: str = None):
         if not GEMINI_AVAILABLE:
-            raise RuntimeError("google-generativeai no está instalado")
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+            raise RuntimeError("google-generativeai no está instalado. Ejecuta: pip install google-generativeai")
+        
+        # Si no se pasa api_key, intentar leer de variable de entorno GEMINI_API_KEY
+        # Según docs oficiales: https://ai.google.dev/gemini-api/docs/quickstart
+        if api_key:
+            genai.configure(api_key=api_key)
+        else:
+            # El SDK detecta automáticamente GEMINI_API_KEY del entorno
+            env_key = os.getenv("GEMINI_API_KEY")
+            if env_key:
+                genai.configure(api_key=env_key)
+            else:
+                raise RuntimeError("No se encontró API key. Configura GEMINI_API_KEY en .env o pásala como parámetro.")
+        
+        # Modelo recomendado según docs oficiales (nov 2025)
+        # Opciones: gemini-2.0-flash, gemini-1.5-pro, gemini-1.5-flash
+        self.model = genai.GenerativeModel('gemini-2.0-flash')
+    
+    def chat(self, message: str, history: list = None) -> str:
+        """Envía un mensaje al modelo con historial de conversación opcional.
+        
+        Args:
+            message: Mensaje del usuario
+            history: Lista de tuplas (role, text) con el historial
+        Returns:
+            Respuesta del modelo
+        """
+        # Construir prompt con historial (máximo últimos 10 mensajes para no exceder tokens)
+        prompt = ""
+        if history:
+            # Truncar a últimos 10 mensajes
+            recent = history[-10:] if len(history) > 10 else history
+            for role, text in recent:
+                prefix = "Usuario" if role == "user" else "Asistente"
+                prompt += f"{prefix}: {text}\n"
+        prompt += f"Usuario: {message}\nAsistente:"
+        
+        try:
+            response = self.model.generate_content(prompt)
+            return response.text.strip()
+        except Exception as e:
+            return f"Error: {str(e)}"
     
     def translate_to_pseudocode(self, text: str) -> str:
         prompt = f"""Convierte a pseudocódigo usando: ALGORITMO, INICIO, FIN, SI...ENTONCES...FIN_SI, PARA...HASTA...HACER...FIN_PARA, MIENTRAS...HACER...FIN_MIENTRAS, LLAMAR, RETORNAR, <-
@@ -1349,6 +1396,10 @@ def main():
         st.session_state.n_val = 5
     if 'last_example' not in st.session_state:
         st.session_state.last_example = None
+    if 'chat_history' not in st.session_state:
+        st.session_state.chat_history = []
+    if 'chat_input_key' not in st.session_state:
+        st.session_state.chat_input_key = 0
     
     # CSS accesible con paleta profesional (alto contraste WCAG AA)
     st.markdown(f"""
@@ -1516,8 +1567,13 @@ def main():
         
         llm_api_key = ""
         if llm_model == "✨ Google Gemini":
-            llm_api_key = st.text_input("API Key", type="password", label_visibility="collapsed", placeholder="Tu API Key de Gemini...")
-            st.markdown("<small><a href='https://aistudio.google.com/app/apikey'>🔗 Obtener API Key gratis</a></small>", unsafe_allow_html=True)
+            # Leer API key únicamente de .env (no se muestra en la UI por seguridad)
+            llm_api_key = os.getenv("GEMINI_API_KEY", "")
+            if llm_api_key:
+                st.success("✅ API Key configurada desde `.env`")
+            else:
+                st.warning("⚠️ Configura `GEMINI_API_KEY` en tu archivo `.env`")
+                st.markdown("<small><a href='https://aistudio.google.com/app/apikey'>🔗 Obtener API Key gratis</a></small>", unsafe_allow_html=True)
         
         st.markdown("---")
         st.markdown("#### 🎛️ Visualizaciones")
@@ -1943,7 +1999,7 @@ FIN"""
     # Tabs adicionales
     if st.session_state.get("analyzed") and st.session_state.input_text.strip():
         st.markdown("---")
-        tabs = st.tabs(["🎯 Patrón", "📍 Traza", "🌳 Árboles", "🔀 Diagramas", "🤖 IA"])
+        tabs = st.tabs(["🎯 Patrón", "📍 Traza", "🌳 Árboles", "🔀 Diagramas", "🤖 IA", "💬 Chat"])
         
         parser = NaturalLanguageParser()
         entrada_txt = st.session_state.input_text
@@ -3282,6 +3338,104 @@ FIN"""
                     st.warning(f"Error: {e}")
             else:
                 st.info("👆 Configura Gemini y activa validación IA.")
+        
+        with tabs[5]:
+            st.markdown("### 💬 Chat con Gemini IA")
+            st.caption("Pregunta sobre algoritmos, complejidad, o pide explicaciones del código analizado.")
+            
+            if llm_model == "✨ Google Gemini" and llm_api_key:
+                # Mostrar historial de chat
+                chat_container = st.container()
+                with chat_container:
+                    for role, text in st.session_state.chat_history:
+                        if role == "user":
+                            st.markdown(f'''
+                            <div style="background:{COLORS['surface']};border:1px solid {COLORS['border']};
+                                        border-radius:12px;padding:0.8rem 1rem;margin:0.5rem 0;text-align:right;">
+                                <span style="color:{COLORS['primary']};font-weight:600;">Tú:</span>
+                                <span style="color:{COLORS['text_primary']};">{text}</span>
+                            </div>''', unsafe_allow_html=True)
+                        else:
+                            st.markdown(f'''
+                            <div style="background:#1a1a2e;border:1px solid {COLORS['secondary']};
+                                        border-radius:12px;padding:0.8rem 1rem;margin:0.5rem 0;">
+                                <span style="color:{COLORS['secondary']};font-weight:600;">🤖 Gemini:</span>
+                                <div style="color:{COLORS['text_primary']};margin-top:0.3rem;">{text}</div>
+                            </div>''', unsafe_allow_html=True)
+                
+                # Preguntas sugeridas
+                st.markdown("**💡 Preguntas sugeridas:**")
+                col_s1, col_s2 = st.columns(2)
+                with col_s1:
+                    if st.button("📝 Explica este algoritmo", use_container_width=True, key="sug1"):
+                        st.session_state.suggested_q = f"Explica paso a paso cómo funciona este algoritmo:\n{pseudo[:500]}"
+                    if st.button("📈 ¿Cómo optimizarlo?", use_container_width=True, key="sug3"):
+                        st.session_state.suggested_q = f"¿Cómo podría optimizar este algoritmo?\n{pseudo[:500]}"
+                with col_s2:
+                    if st.button("⏱️ ¿Por qué tiene esta complejidad?", use_container_width=True, key="sug2"):
+                        analyzer_chat = ComplexityAnalyzer()
+                        comp_chat = analyzer_chat.analyze(pseudo)
+                        st.session_state.suggested_q = f"Explica por qué este algoritmo tiene complejidad {comp_chat.get('O', 'desconocida')}:\n{pseudo[:500]}"
+                    if st.button("🎯 Ejemplo con datos", use_container_width=True, key="sug4"):
+                        st.session_state.suggested_q = f"Dame un ejemplo paso a paso de cómo funcionaría este algoritmo con datos concretos:\n{pseudo[:500]}"
+                
+                # Entrada de chat
+                default_val = st.session_state.get('suggested_q', '')
+                if default_val:
+                    st.session_state.pop('suggested_q', None)
+                
+                user_input = st.text_area(
+                    "Escribe tu pregunta:",
+                    value=default_val,
+                    height=100,
+                    key=f"chat_input_{st.session_state.chat_input_key}",
+                    placeholder="Ej: ¿Por qué QuickSort tiene complejidad O(n log n) en promedio?"
+                )
+                
+                col_send, col_clear = st.columns([3, 1])
+                with col_send:
+                    send_btn = st.button("📨 Enviar", use_container_width=True, type="primary")
+                with col_clear:
+                    if st.button("🗑️ Limpiar", use_container_width=True):
+                        st.session_state.chat_history = []
+                        st.session_state.chat_input_key += 1
+                        st.rerun()
+                
+                if send_btn and user_input.strip():
+                    try:
+                        gemini_chat = GeminiClient(llm_api_key)
+                        st.session_state.chat_history.append(("user", user_input.strip()))
+                        
+                        # Crear prompt con contexto del algoritmo
+                        context_prompt = f"""Eres un asistente experto en análisis de algoritmos y complejidad computacional.
+Contexto: El usuario está analizando este pseudocódigo:
+```
+{pseudo[:1000]}
+```
+
+Responde de forma clara, didáctica y en español."""
+                        
+                        with st.spinner("🤖 Pensando..."):
+                            # Usar el método chat con historial
+                            full_history = [("system", context_prompt)] + st.session_state.chat_history[:-1]
+                            response = gemini_chat.chat(user_input.strip(), full_history)
+                        
+                        st.session_state.chat_history.append(("assistant", response))
+                        st.session_state.chat_input_key += 1
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"❌ Error al comunicarse con Gemini: {e}")
+                
+                # Info sobre historial
+                if st.session_state.chat_history:
+                    st.caption(f"💬 {len(st.session_state.chat_history)} mensajes en la conversación")
+            else:
+                st.warning("""
+                🔑 **Configura Gemini para usar el chat:**
+                1. En la barra lateral, selecciona **✨ Google Gemini**
+                2. Ingresa tu API Key (obténla gratis en [Google AI Studio](https://aistudio.google.com/app/apikey))
+                3. O configura `GEMINI_API_KEY` en tu archivo `.env`
+                """)
     
     # Footer
     st.markdown("---")

@@ -38,9 +38,34 @@ try:
         except Exception:
             generate_minimax_tree_fn = None
     from src.utils.tracer import ExecutionTracer
+    from src.utils.real_executor import RealAlgorithmExecutor, get_algoritmos_disponibles
 except ImportError as e:
     st.error(f"Error al importar módulos: {e}")
     st.stop()
+
+# Importar componentes refactorizados
+from components.styles import COLORS, COMPLEXITY_STYLES, get_complexity_style, get_css
+from components.charts import generate_comparison_chart, generate_single_chart
+from components.algorithms import detectar_algoritmo as _detectar_algoritmo, obtener_casos_complejidad as _obtener_casos_complejidad
+from components.gemini_client import GeminiClient
+from components.advanced_tracing import (
+    COMPLEJIDAD_ORDENAMIENTO,
+    _quicksort_seguimiento,
+    _mergesort_seguimiento,
+    _bubblesort_seguimiento,
+    _insertionsort_seguimiento,
+    _selectionsort_seguimiento,
+    _busqueda_binaria_seguimiento,
+    _fibonacci_dp_seguimiento,
+    _bfs_seguimiento,
+    _dfs_seguimiento,
+    _dijkstra_seguimiento,
+    _lineas_ensamblaje_seguimiento,
+    _lcs_seguimiento,
+    _matriz_encadenada_seguimiento,
+    _mochila_seguimiento,
+    _generar_grafo_bfs_dfs,
+)
 
 # Cargar variables de entorno desde .env (opcional, no subir .env a git)
 load_dotenv()
@@ -53,108 +78,10 @@ except ImportError:
     pass
 
 
-COLORS = {
-    "background": "#0E1117",      # fondo oscuro principal
-    "surface": "#1E1E2E",         # tarjetas y contenedores
-    "primary": "#00D4AA",         # verde esmeralda brillante (acentos y éxito)
-    "secondary": "#7C3AED",       # morado elegante
-    "success": "#10B981",         # verde éxito
-    "warning": "#F59E0B",         # ámbar
-    "danger": "#EF4444",          # rojo error
-    "text_primary": "#FAFAFA",    # texto principal
-    "text_secondary": "#94A3B8",  # texto secundario
-    "border": "#334155",
-}
-
-# Estilos accesibles para tarjetas de complejidad (alto contraste)
-COMPLEXITY_STYLES = {
-    "O(1)":      {"border": COLORS["success"],   "bg": "#08342B", "desc": "Constante • Excelente",   "color": COLORS["success"]},
-    "O(LOG N)":  {"border": COLORS["primary"],   "bg": "#052F29", "desc": "Logarítmica • Muy buena", "color": COLORS["primary"]},
-    "O(N)":      {"border": COLORS["secondary"], "bg": "#1E1E2E", "desc": "Lineal • Estándar",      "color": COLORS["secondary"]},
-    "O(N LOG N)": {"border": COLORS["secondary"], "bg": "#231F3A", "desc": "Cuasilineal • Eficiente", "color": COLORS["secondary"]},
-    "O(N²)":     {"border": COLORS["warning"],   "bg": "#33280A", "desc": "Cuadrática • Moderada",  "color": COLORS["warning"]},
-    "O(N³)":     {"border": COLORS["warning"],   "bg": "#3A2408", "desc": "Cúbica • Costosa",       "color": COLORS["warning"]},
-    "O(2^N)":    {"border": COLORS["danger"],    "bg": "#3A1012", "desc": "Exponencial • Muy costosa", "color": COLORS["danger"]},
-    "O(N!)":     {"border": COLORS["danger"],    "bg": "#3C0E12", "desc": "Factorial • Impráctica", "color": COLORS["danger"]},
-}
-
-def get_complexity_style(complexity: str) -> dict:
-    c = (complexity or '').upper().replace(' ', '')
-    for key, style in COMPLEXITY_STYLES.items():
-        if key.replace(' ', '') in c:
-            # Añadir label para compatibilidad retro
-            return {**style, "label": style["desc"]}
-    return {"border": COLORS["border"], "bg": COLORS["surface"], "desc": "Desconocida", "color": COLORS["primary"], "label": "Desconocida"}
-
-
-class GeminiClient:
-    """Cliente para la API de Google Gemini.
-    
-    Documentación oficial: https://ai.google.dev/gemini-api/docs/quickstart
-    """
-    def __init__(self, api_key: str = None):
-        if not GEMINI_AVAILABLE:
-            raise RuntimeError("google-generativeai no está instalado. Ejecuta: pip install google-generativeai")
-        
-        # Si no se pasa api_key, intentar leer de variable de entorno GEMINI_API_KEY
-        # Según docs oficiales: https://ai.google.dev/gemini-api/docs/quickstart
-        if api_key:
-            genai.configure(api_key=api_key)
-        else:
-            # El SDK detecta automáticamente GEMINI_API_KEY del entorno
-            env_key = os.getenv("GEMINI_API_KEY")
-            if env_key:
-                genai.configure(api_key=env_key)
-            else:
-                raise RuntimeError("No se encontró API key. Configura GEMINI_API_KEY en .env o pásala como parámetro.")
-        
-        # Modelo recomendado según docs oficiales (nov 2025)
-        # Opciones: gemini-2.0-flash, gemini-1.5-pro, gemini-1.5-flash
-        self.model = genai.GenerativeModel('gemini-2.0-flash')
-    
-    def chat(self, message: str, history: list = None) -> str:
-        """Envía un mensaje al modelo con historial de conversación opcional.
-        
-        Args:
-            message: Mensaje del usuario
-            history: Lista de tuplas (role, text) con el historial
-        Returns:
-            Respuesta del modelo
-        """
-        # Construir prompt con historial (máximo últimos 10 mensajes para no exceder tokens)
-        prompt = ""
-        if history:
-            # Truncar a últimos 10 mensajes
-            recent = history[-10:] if len(history) > 10 else history
-            for role, text in recent:
-                prefix = "Usuario" if role == "user" else "Asistente"
-                prompt += f"{prefix}: {text}\n"
-        prompt += f"Usuario: {message}\nAsistente:"
-        
-        try:
-            response = self.model.generate_content(prompt)
-            return response.text.strip()
-        except Exception as e:
-            return f"Error: {str(e)}"
-    
-    def translate_to_pseudocode(self, text: str) -> str:
-        prompt = f"""Convierte a pseudocódigo usando: ALGORITMO, INICIO, FIN, SI...ENTONCES...FIN_SI, PARA...HASTA...HACER...FIN_PARA, MIENTRAS...HACER...FIN_MIENTRAS, LLAMAR, RETORNAR, <-
-Texto: {text}
-Responde SOLO el pseudocódigo:"""
-        try:
-            return self.model.generate_content(prompt).text.strip()
-        except Exception as e:
-            raise RuntimeError(f"Error: {str(e)}")
-    
-    def validate_analysis(self, pseudocode: str, analysis: Dict) -> str:
-        prompt = f"""Valida este análisis de complejidad:
-Pseudocódigo: {pseudocode}
-Análisis: O={analysis.get('O')}, Θ={analysis.get('Theta')}, Ω={analysis.get('Omega')}
-¿Es correcto? Explica brevemente."""
-        try:
-            return self.model.generate_content(prompt).text.strip()
-        except Exception as e:
-            return f"Error: {str(e)}"
+# COLORS, COMPLEXITY_STYLES, get_complexity_style ahora vienen de components.styles
+# generate_comparison_chart, generate_single_chart ahora vienen de components.charts
+# GeminiClient ahora viene de components.gemini_client
+# Funciones de seguimiento ahora vienen de components.advanced_tracing
 
 
 def load_example(filename: str) -> str:
@@ -164,1218 +91,6 @@ def load_example(filename: str) -> str:
             return f.read()
     except:
         return ""
-
-
-def generate_comparison_chart():
-    """Genera un gráfico Plotly comparando todas las complejidades."""
-    n_values = list(range(1, 20))
-    
-    # Paleta de colores armónica
-    funcs = {
-        "O(1) Constante": (lambda n: 1, "#059669"),        # Esmeralda
-        "O(log n) Logarítmica": (lambda n: max(1, math.log2(n)), "#0891b2"),  # Cyan
-        "O(n) Lineal": (lambda n: n, "#2563eb"),           # Azul
-        "O(n log n) Cuasilineal": (lambda n: n * max(1, math.log2(n)), "#7c3aed"),  # Violeta
-        "O(n²) Cuadrática": (lambda n: n * n, "#ea580c"),  # Naranja
-        "O(2ⁿ) Exponencial": (lambda n: min(2 ** n, 300), "#dc2626"),  # Rojo
-    }
-    
-    fig = go.Figure()
-    
-    for name, (func, color) in funcs.items():
-        y_values = [func(n) for n in n_values]
-        fig.add_trace(go.Scatter(
-            x=n_values,
-            y=y_values,
-            mode='lines+markers',
-            name=name,
-            line=dict(color=color, width=3),
-            marker=dict(size=7, color=color),
-            hovertemplate=f'{name}<br>n=%{{x}}<br>ops=%{{y:.0f}}<extra></extra>'
-        ))
-    
-    fig.update_layout(
-        title=dict(
-            text='📈 Comparación de Complejidades Algorítmicas',
-            font=dict(size=18, color=COLORS['text_primary'], family='Arial'),
-            x=0.5
-        ),
-        xaxis=dict(
-            title=dict(text='n (tamaño de entrada)', font=dict(color=COLORS['text_secondary'], size=12)),
-            gridcolor='rgba(148,163,184,0.25)',
-            linecolor=COLORS['border'],
-            tickfont=dict(color=COLORS['text_secondary'], size=11)
-        ),
-        yaxis=dict(
-            title=dict(text='Operaciones', font=dict(color=COLORS['text_secondary'], size=12)),
-            gridcolor='rgba(148,163,184,0.25)',
-            linecolor=COLORS['border'],
-            tickfont=dict(color=COLORS['text_secondary'], size=11)
-        ),
-        plot_bgcolor=COLORS['surface'],
-        paper_bgcolor=COLORS['background'],
-        legend=dict(
-            orientation='h',
-            yanchor='bottom',
-            y=1.02,
-            xanchor='center',
-            x=0.5,
-            font=dict(size=11, color=COLORS['text_secondary']),
-            bgcolor='rgba(30,30,46,0.85)'
-        ),
-        margin=dict(l=60, r=30, t=80, b=50),
-        height=400
-    )
-    
-    return fig
-
-
-def generate_single_chart(complexity: str):
-    """Genera un gráfico Plotly para una complejidad específica."""
-    n_values = list(range(1, 25))
-    style = get_complexity_style(complexity)
-    color = style["color"]
-    
-    # Determinar función
-    c = complexity.upper()
-    if "O(1)" in c:
-        func = lambda n: 1
-        name = "O(1) Constante"
-        color = "#059669"
-    elif "LOG N)" in c and "N LOG" not in c:
-        func = lambda n: max(1, math.log2(n))
-        name = "O(log n) Logarítmica"
-        color = "#0891b2"
-    elif "N LOG" in c:
-        func = lambda n: n * max(1, math.log2(n))
-        name = "O(n log n) Cuasilineal"
-        color = "#7c3aed"
-    elif "N²" in c or "N^2" in c or "N2" in c:
-        func = lambda n: n * n
-        name = "O(n²) Cuadrática"
-        color = "#ea580c"
-    elif "N³" in c or "N^3" in c:
-        func = lambda n: n ** 3
-        name = "O(n³) Cúbica"
-        color = "#be123c"
-    elif "2^N" in c or "2N" in c or "2^" in c:
-        func = lambda n: min(2 ** n, 5000)
-        name = "O(2ⁿ) Exponencial"
-        color = "#dc2626"
-    elif "V + E" in c or "V+E" in c:
-        func = lambda n: n + n * 2
-        name = "O(V+E) Grafos"
-        color = "#0d9488"
-    elif "NW" in c or "N*W" in c:
-        func = lambda n: n * 10
-        name = "O(n·W) Prog. Dinámica"
-        color = "#7c3aed"
-    else:
-        func = lambda n: n
-        name = "O(n) Lineal"
-        color = "#2563eb"
-    
-    y_values = [func(n) for n in n_values]
-    
-    # Convertir color hex a RGB para el área con transparencia
-    r = int(color[1:3], 16)
-    g = int(color[3:5], 16)
-    b = int(color[5:7], 16)
-    
-    fig = go.Figure()
-    
-    # Área bajo la curva con gradiente
-    fig.add_trace(go.Scatter(
-        x=n_values,
-        y=y_values,
-        fill='tozeroy',
-        fillcolor=f'rgba({r}, {g}, {b}, 0.25)',
-        line=dict(color='rgba(0,0,0,0)', width=0),
-        showlegend=False,
-        hoverinfo='skip'
-    ))
-    
-    # Línea principal con marcadores
-    fig.add_trace(go.Scatter(
-        x=n_values,
-        y=y_values,
-        mode='lines+markers',
-        name=name,
-        line=dict(color=color, width=3, shape='spline'),
-        marker=dict(
-            size=7,
-            color=color,
-            line=dict(width=2, color=COLORS['background'])
-        ),
-        hovertemplate='<b>n = %{x}</b><br>Operaciones: %{y:.0f}<extra></extra>'
-    ))
-    
-    fig.update_layout(
-        title=dict(
-            text=f'📊 Crecimiento: {name}',
-            font=dict(size=18, color=COLORS['primary'], family='Arial'),
-            x=0.5
-        ),
-        xaxis=dict(
-            title=dict(text='n (tamaño de entrada)', font=dict(color=COLORS['text_secondary'], size=12)),
-            gridcolor='rgba(148,163,184,0.25)',
-            linecolor=COLORS['border'],
-            linewidth=1,
-            tickfont=dict(color=COLORS['text_secondary'], size=11),
-            zeroline=False
-        ),
-        yaxis=dict(
-            title=dict(text='Número de operaciones', font=dict(color=COLORS['text_secondary'], size=12)),
-            gridcolor='rgba(148,163,184,0.25)',
-            linecolor=COLORS['border'],
-            linewidth=1,
-            tickfont=dict(color=COLORS['text_secondary'], size=11),
-            zeroline=False
-        ),
-        plot_bgcolor=COLORS['surface'],
-        paper_bgcolor=COLORS['background'],
-        showlegend=False,
-        margin=dict(l=65, r=30, t=60, b=50),
-        height=350
-    )
-    
-    return fig
-
-
-def _detectar_algoritmo(pseudo: str):
-    txt = (pseudo or "").upper()
-    if any(k in txt for k in ["QUICKSORT", "QUICK_SORT"]):
-        return "quicksort", "QuickSort (Divide y Vencerás)"
-    if any(k in txt for k in ["MERGE", "MERGESORT", "MERGE_SORT"]):
-        return "mergesort", "Merge Sort (Divide y Vencerás)"
-    if any(k in txt for k in ["BURBUJA", "BUBBLE"]):
-        return "burbuja", "Bubble Sort"
-    if any(k in txt for k in ["INSERCION", "INSERTION"]):
-        return "insercion", "Insertion Sort"
-    if any(k in txt for k in ["SELECCION", "SELECTION"]) and "SORT" in txt:
-        return "seleccion", "Selection Sort"
-    if any(k in txt for k in ["HEAPSORT", "HEAP_SORT", "HEAP SORT"]):
-        return "heapsort", "Heap Sort"
-    if any(k in txt for k in ["BUSQUEDA_BINARIA", "BUSQUEDA BINARIA", "BINARY_SEARCH", "BINARIA"]):
-        return "busqueda_binaria", "Búsqueda Binaria"
-    if "FIBONACCI" in txt and ("DP" in txt or "DINAMICA" in txt or "MEMO" in txt or "TABLA" in txt):
-        return "fibonacci_dp", "Fibonacci (Programación Dinámica)"
-    if "FIBONACCI" in txt:
-        return "fibonacci", "Fibonacci"
-    if "FACTORIAL" in txt:
-        return "factorial", "Factorial"
-    if any(k in txt for k in ["HANOI", "TORRES_HANOI"]):
-        return "hanoi", "Torres de Hanoi"
-    if any(k in txt for k in ["REINAS", "N-REINAS", "NQUEENS"]):
-        return "nqueens", "N-Reinas (Backtracking)"
-    if any(k in txt for k in ["LINEAS_ENSAMBLAJE", "LINEAS ENSAMBLAJE", "ASSEMBLY", "ENSAMBLAJE"]):
-        return "ensamblaje", "Líneas de Ensamblaje (DP)"
-    if any(k in txt for k in ["LCS", "LONGEST COMMON", "SUBSECUENCIA COMÚN", "SUBSECUENCIA COMUN"]):
-        return "lcs", "LCS (Subsecuencia Común más Larga)"
-    if any(k in txt for k in ["MATRIZ_ENCADENADA", "MATRIZ ENCADENADA", "MCM", "CHAIN MATRIX"]):
-        return "matriz_chain", "Multiplicación de Matrices Encadenadas"
-    if "MOCHILA" in txt:
-        return "knapsack", "Mochila 0/1"
-    if any(k in txt for k in ["DIJKSTRA", "CAMINO MINIMO", "CAMINO MÁS CORTO"]):
-        return "dijkstra", "Dijkstra (Camino Mínimo)"
-    if any(k in txt for k in ["TSP", "VIAJANTE", "TRAVELING"]):
-        return "tspbb", "TSP Branch & Bound"
-    if any(k in txt for k in ["BFS", "AMPLITUD"]):
-        return "bfs", "BFS (Búsqueda en Amplitud)"
-    if any(k in txt for k in ["DFS", "PROFUNDIDAD"]):
-        return "dfs", "DFS (Búsqueda en Profundidad)"
-    return None, "No detectado"
-
-
-def _obtener_casos_complejidad(algoritmo_id: str):
-    """
-    Devuelve información de complejidad para mejor, peor y caso promedio.
-    """
-    casos = {
-        "quicksort": {
-            "mejor": ("O(n log n)", "Pivote divide el arreglo en mitades iguales", "🟢"),
-            "promedio": ("O(n log n)", "Pivotes aleatorios producen divisiones balanceadas", "🟡"),
-            "peor": ("O(n²)", "Arreglo ya ordenado o pivote siempre es el mínimo/máximo", "🔴"),
-            "descripcion": "El rendimiento depende de la elección del pivote. Se puede mejorar con pivote aleatorio o mediana de tres."
-        },
-        "mergesort": {
-            "mejor": ("O(n log n)", "Siempre divide y mezcla independientemente del orden", "🟢"),
-            "promedio": ("O(n log n)", "El número de operaciones es consistente", "🟡"),
-            "peor": ("O(n log n)", "El algoritmo es estable y predecible", "🟢"),
-            "descripcion": "Complejidad garantizada en todos los casos. Requiere O(n) espacio adicional."
-        },
-        "burbuja": {
-            "mejor": ("O(n)", "Arreglo ya ordenado (con optimización de bandera)", "🟢"),
-            "promedio": ("O(n²)", "Elementos dispersos aleatoriamente", "🟡"),
-            "peor": ("O(n²)", "Arreglo ordenado en orden inverso", "🔴"),
-            "descripcion": "Simple pero ineficiente. Útil solo para arreglos pequeños o casi ordenados."
-        },
-        "insercion": {
-            "mejor": ("O(n)", "Arreglo ya ordenado (solo comparaciones, sin movimientos)", "🟢"),
-            "promedio": ("O(n²)", "Elementos en orden aleatorio", "🟡"),
-            "peor": ("O(n²)", "Arreglo en orden inverso (máximo de movimientos)", "🔴"),
-            "descripcion": "Eficiente para arreglos pequeños y casi ordenados. Es adaptativo y estable."
-        },
-        "seleccion": {
-            "mejor": ("O(n²)", "Siempre busca el mínimo en todo el subarreglo restante", "🟡"),
-            "promedio": ("O(n²)", "El número de comparaciones es fijo: n(n-1)/2", "🟡"),
-            "peor": ("O(n²)", "No hay mejoras posibles en el algoritmo básico", "🔴"),
-            "descripcion": "Realiza el mínimo número de intercambios O(n), pero siempre O(n²) comparaciones."
-        },
-        "heapsort": {
-            "mejor": ("O(n log n)", "Construcción del heap y extracción consistentes", "🟢"),
-            "promedio": ("O(n log n)", "Operaciones de heap mantienen complejidad logarítmica", "🟡"),
-            "peor": ("O(n log n)", "Garantizado en todos los casos", "🟢"),
-            "descripcion": "In-place y con complejidad garantizada. No es estable."
-        },
-        "busqueda_binaria": {
-            "mejor": ("O(1)", "Elemento buscado está en el medio del arreglo", "🟢"),
-            "promedio": ("O(log n)", "El elemento está en alguna posición del arreglo", "🟡"),
-            "peor": ("O(log n)", "Elemento no existe o está en un extremo", "🟢"),
-            "descripcion": "Requiere que el arreglo esté ordenado. Muy eficiente para búsquedas."
-        },
-        "bfs": {
-            "mejor": ("O(V + E)", "Grafo disperso, nodo encontrado rápidamente", "🟢"),
-            "promedio": ("O(V + E)", "Recorre todos los vértices y aristas accesibles", "🟡"),
-            "peor": ("O(V + E)", "Debe explorar todo el grafo", "🟡"),
-            "descripcion": "V = vértices, E = aristas. Garantiza el camino más corto en grafos no ponderados."
-        },
-        "dfs": {
-            "mejor": ("O(V + E)", "Nodo encontrado en la primera rama", "🟢"),
-            "promedio": ("O(V + E)", "Recorre vértices y aristas del grafo", "🟡"),
-            "peor": ("O(V + E)", "Debe explorar todo el grafo", "🟡"),
-            "descripcion": "V = vértices, E = aristas. Útil para detectar ciclos y ordenamiento topológico."
-        },
-        "dijkstra": {
-            "mejor": ("O((V + E) log V)", "Con cola de prioridad (heap binario)", "🟢"),
-            "promedio": ("O((V + E) log V)", "Implementación estándar con heap", "🟡"),
-            "peor": ("O(V²)", "Implementación con matriz de adyacencia sin heap", "🟡"),
-            "descripcion": "Con heap de Fibonacci puede alcanzar O(E + V log V). No funciona con pesos negativos."
-        },
-        "knapsack": {
-            "mejor": ("O(nW)", "Programación dinámica: n objetos, W capacidad", "🟡"),
-            "promedio": ("O(nW)", "La tabla siempre tiene nW entradas", "🟡"),
-            "peor": ("O(nW)", "Pseudo-polinomial (depende del valor de W)", "🟡"),
-            "descripcion": "El problema es NP-completo. La solución DP es pseudo-polinomial."
-        },
-        "fibonacci": {
-            "mejor": ("O(2ⁿ)", "Recursión simple sin optimización", "🔴"),
-            "promedio": ("O(2ⁿ)", "Árbol de recursión exponencial", "🔴"),
-            "peor": ("O(2ⁿ)", "Muchos subproblemas repetidos", "🔴"),
-            "descripcion": "La versión recursiva es muy ineficiente. Usar DP o memoización para O(n)."
-        },
-        "fibonacci_dp": {
-            "mejor": ("O(n)", "Con memoización o tabulación", "🟢"),
-            "promedio": ("O(n)", "Calcula cada valor una sola vez", "🟢"),
-            "peor": ("O(n)", "Garantizado con espacio O(n) o O(1)", "🟢"),
-            "descripcion": "Optimización con programación dinámica. Puede reducirse a O(1) espacio."
-        },
-        "factorial": {
-            "mejor": ("O(n)", "Calculado iterativamente", "🟢"),
-            "promedio": ("O(n)", "n multiplicaciones siempre necesarias", "🟢"),
-            "peor": ("O(n)", "Lineal en todos los casos", "🟢"),
-            "descripcion": "Puede calcularse recursiva o iterativamente con la misma complejidad."
-        },
-        "hanoi": {
-            "mejor": ("O(2ⁿ)", "Se requieren 2ⁿ-1 movimientos mínimos", "🔴"),
-            "promedio": ("O(2ⁿ)", "Número de movimientos es fijo para n discos", "🔴"),
-            "peor": ("O(2ⁿ)", "No hay forma de mejorar el algoritmo óptimo", "🔴"),
-            "descripcion": "El problema tiene una solución única óptima. Es un ejemplo clásico de exponencialidad."
-        },
-        "nqueens": {
-            "mejor": ("O(n!)", "Backtracking con poda encuentra solución rápido", "🟡"),
-            "promedio": ("O(n!)", "Depende de la estrategia de poda", "🔴"),
-            "peor": ("O(n!)", "En el peor caso explora todas las permutaciones", "🔴"),
-            "descripcion": "NP-completo. La poda reduce significativamente el espacio de búsqueda en la práctica."
-        },
-        "tspbb": {
-            "mejor": ("O(n!)", "Branch & Bound con buena cota inicial", "🟡"),
-            "promedio": ("O(n!)", "La poda reduce pero sigue siendo exponencial", "🔴"),
-            "peor": ("O(n!)", "Debe explorar todas las permutaciones", "🔴"),
-            "descripcion": "NP-difícil. Branch & Bound ofrece soluciones exactas pero no polinomiales."
-        }
-    }
-    return casos.get(algoritmo_id, None)
-
-
-def _quicksort_seguimiento(arr):
-    pasos = []
-
-    def rec(subarr, nivel=0):
-        if len(subarr) <= 1:
-            pasos.append({
-                "nivel": nivel,
-                "subarreglo": subarr[:],
-                "pivote": None,
-                "menores": [],
-                "iguales": subarr[:],
-                "mayores": [],
-                "nota": "Caso base"
-            })
-            return subarr
-        pivote = subarr[-1]
-        menores = [x for x in subarr[:-1] if x < pivote]
-        iguales = [x for x in subarr if x == pivote]
-        mayores = [x for x in subarr[:-1] if x > pivote]
-        pasos.append({
-            "nivel": nivel,
-            "subarreglo": subarr[:],
-            "pivote": pivote,
-            "menores": menores,
-            "iguales": iguales,
-            "mayores": mayores,
-            "nota": "Partición según CLRS: menores | pivote | mayores"
-        })
-        izquierda = rec(menores, nivel + 1)
-        derecha = rec(mayores, nivel + 1)
-        return izquierda + iguales + derecha
-
-    res = rec(arr)
-    return pasos, res
-
-
-def _mergesort_seguimiento(arr):
-    """Seguimiento paso a paso de Merge Sort."""
-    pasos = []
-    
-    def merge(left, right, nivel):
-        result = []
-        i = j = 0
-        comparaciones = []
-        while i < len(left) and j < len(right):
-            comparaciones.append(f"{left[i]} vs {right[j]}")
-            if left[i] <= right[j]:
-                result.append(left[i])
-                i += 1
-            else:
-                result.append(right[j])
-                j += 1
-        result.extend(left[i:])
-        result.extend(right[j:])
-        pasos.append({
-            "fase": "Fusión",
-            "nivel": nivel,
-            "izquierda": left[:],
-            "derecha": right[:],
-            "resultado": result[:],
-            "comparaciones": len(comparaciones),
-            "nota": f"Merge: {comparaciones[:3]}{'...' if len(comparaciones) > 3 else ''}"
-        })
-        return result
-    
-    def rec(subarr, nivel=0):
-        if len(subarr) <= 1:
-            pasos.append({
-                "fase": "Base",
-                "nivel": nivel,
-                "izquierda": subarr[:],
-                "derecha": [],
-                "resultado": subarr[:],
-                "comparaciones": 0,
-                "nota": "Caso base (1 elemento)"
-            })
-            return subarr
-        
-        mid = len(subarr) // 2
-        pasos.append({
-            "fase": "División",
-            "nivel": nivel,
-            "izquierda": subarr[:mid],
-            "derecha": subarr[mid:],
-            "resultado": [],
-            "comparaciones": 0,
-            "nota": f"Dividir en posición {mid}"
-        })
-        
-        left = rec(subarr[:mid], nivel + 1)
-        right = rec(subarr[mid:], nivel + 1)
-        return merge(left, right, nivel)
-    
-    res = rec(arr)
-    return pasos, res
-
-
-def _bubblesort_seguimiento(arr):
-    """Seguimiento paso a paso de Bubble Sort."""
-    pasos = []
-    arr = arr[:]
-    n = len(arr)
-    
-    for i in range(n):
-        intercambios_pasada = 0
-        for j in range(0, n - i - 1):
-            comparacion = f"{arr[j]} > {arr[j+1]}"
-            intercambio = arr[j] > arr[j + 1]
-            if intercambio:
-                arr[j], arr[j + 1] = arr[j + 1], arr[j]
-                intercambios_pasada += 1
-            pasos.append({
-                "pasada": i + 1,
-                "comparacion": f"pos[{j}] vs pos[{j+1}]",
-                "valores": comparacion,
-                "intercambio": "Sí" if intercambio else "No",
-                "arreglo": arr[:],
-                "elemento_fijo": n - i - 1 if j == n - i - 2 else None
-            })
-        if intercambios_pasada == 0:
-            break
-    
-    return pasos, arr
-
-
-def _insertionsort_seguimiento(arr):
-    """Seguimiento paso a paso de Insertion Sort."""
-    pasos = []
-    arr = arr[:]
-    
-    for i in range(1, len(arr)):
-        key = arr[i]
-        j = i - 1
-        comparaciones = 0
-        desplazamientos = 0
-        pos_original = i
-        
-        while j >= 0 and arr[j] > key:
-            arr[j + 1] = arr[j]
-            comparaciones += 1
-            desplazamientos += 1
-            j -= 1
-        
-        if j >= 0:
-            comparaciones += 1  # última comparación que falló
-        
-        arr[j + 1] = key
-        pos_final = j + 1
-        
-        pasos.append({
-            "iteracion": i,
-            "elemento": key,
-            "pos_original": pos_original,
-            "pos_final": pos_final,
-            "comparaciones": comparaciones,
-            "desplazamientos": desplazamientos,
-            "arreglo": arr[:],
-            "parte_ordenada": i + 1
-        })
-    
-    return pasos, arr
-
-
-def _selectionsort_seguimiento(arr):
-    """Seguimiento paso a paso de Selection Sort."""
-    pasos = []
-    arr = arr[:]
-    n = len(arr)
-    
-    for i in range(n - 1):
-        min_idx = i
-        comparaciones = 0
-        
-        for j in range(i + 1, n):
-            comparaciones += 1
-            if arr[j] < arr[min_idx]:
-                min_idx = j
-        
-        intercambio = min_idx != i
-        if intercambio:
-            arr[i], arr[min_idx] = arr[min_idx], arr[i]
-        
-        pasos.append({
-            "iteracion": i + 1,
-            "buscando_en": f"[{i}..{n-1}]",
-            "minimo_encontrado": arr[i],  # ya intercambiado
-            "pos_minimo": min_idx,
-            "intercambio": f"pos[{i}] ↔ pos[{min_idx}]" if intercambio else "No necesario",
-            "comparaciones": comparaciones,
-            "arreglo": arr[:],
-            "parte_ordenada": i + 1
-        })
-    
-    return pasos, arr
-
-
-def _busqueda_binaria_seguimiento(arr, objetivo):
-    """Seguimiento paso a paso de Búsqueda Binaria."""
-    pasos = []
-    arr_ordenado = sorted(arr)
-    bajo, alto = 0, len(arr_ordenado) - 1
-    encontrado = False
-    
-    while bajo <= alto:
-        medio = (bajo + alto) // 2
-        valor_medio = arr_ordenado[medio]
-        
-        if valor_medio == objetivo:
-            decision = "¡Encontrado!"
-            encontrado = True
-            nuevo_bajo, nuevo_alto = bajo, alto
-        elif valor_medio < objetivo:
-            decision = f"{valor_medio} < {objetivo} → buscar derecha"
-            nuevo_bajo, nuevo_alto = medio + 1, alto
-        else:
-            decision = f"{valor_medio} > {objetivo} → buscar izquierda"
-            nuevo_bajo, nuevo_alto = bajo, medio - 1
-        
-        pasos.append({
-            "iteracion": len(pasos) + 1,
-            "bajo": bajo,
-            "alto": alto,
-            "medio": medio,
-            "valor_medio": valor_medio,
-            "objetivo": objetivo,
-            "decision": decision,
-            "rango_busqueda": f"[{bajo}..{alto}]",
-            "elementos_restantes": alto - bajo + 1
-        })
-        
-        if encontrado:
-            break
-        bajo, alto = nuevo_bajo, nuevo_alto
-    
-    return pasos, encontrado, arr_ordenado
-
-
-def _fibonacci_dp_seguimiento(n):
-    """Seguimiento paso a paso de Fibonacci con Programación Dinámica."""
-    pasos = []
-    if n <= 0:
-        return pasos, 0
-    
-    dp = [0] * (n + 1)
-    dp[0] = 0
-    if n >= 1:
-        dp[1] = 1
-    
-    pasos.append({
-        "paso": 0,
-        "i": 0,
-        "calculo": "F(0) = 0",
-        "dp_actual": dp[:2] if n >= 1 else dp[:1],
-        "tipo": "Caso base"
-    })
-    
-    if n >= 1:
-        pasos.append({
-            "paso": 1,
-            "i": 1,
-            "calculo": "F(1) = 1",
-            "dp_actual": dp[:2],
-            "tipo": "Caso base"
-        })
-    
-    for i in range(2, n + 1):
-        dp[i] = dp[i-1] + dp[i-2]
-        pasos.append({
-            "paso": i,
-            "i": i,
-            "calculo": f"F({i}) = F({i-1}) + F({i-2}) = {dp[i-1]} + {dp[i-2]} = {dp[i]}",
-            "dp_actual": dp[:i+1],
-            "tipo": "Cálculo"
-        })
-    
-    return pasos, dp[n]
-
-
-def _bfs_seguimiento(grafo_txt, inicio):
-    """Seguimiento paso a paso de BFS."""
-    # Parsear grafo: "A-B, A-C, B-D" -> adjacency list
-    adj = {}
-    for edge in grafo_txt.split(','):
-        edge = edge.strip()
-        if '-' in edge:
-            parts = edge.split('-')
-            if len(parts) == 2:
-                a, b = parts[0].strip(), parts[1].strip()
-                adj.setdefault(a, []).append(b)
-                adj.setdefault(b, []).append(a)
-    
-    if not adj or inicio not in adj:
-        return [], []
-    
-    pasos = []
-    visitados = set()
-    cola = [inicio]
-    orden_visita = []
-    
-    while cola:
-        nodo = cola.pop(0)
-        if nodo in visitados:
-            continue
-        
-        visitados.add(nodo)
-        orden_visita.append(nodo)
-        vecinos = [v for v in adj.get(nodo, []) if v not in visitados]
-        cola.extend([v for v in vecinos if v not in cola])
-        
-        pasos.append({
-            "paso": len(pasos) + 1,
-            "nodo_actual": nodo,
-            "vecinos": adj.get(nodo, []),
-            "agregados_cola": vecinos,
-            "cola": cola[:],
-            "visitados": list(visitados),
-            "orden": orden_visita[:]
-        })
-    
-    return pasos, orden_visita
-
-
-def _dfs_seguimiento(grafo_txt, inicio):
-    """Seguimiento paso a paso de DFS."""
-    adj = {}
-    for edge in grafo_txt.split(','):
-        edge = edge.strip()
-        if '-' in edge:
-            parts = edge.split('-')
-            if len(parts) == 2:
-                a, b = parts[0].strip(), parts[1].strip()
-                adj.setdefault(a, []).append(b)
-                adj.setdefault(b, []).append(a)
-    
-    if not adj or inicio not in adj:
-        return [], []
-    
-    pasos = []
-    visitados = set()
-    pila = [inicio]
-    orden_visita = []
-    
-    while pila:
-        nodo = pila.pop()
-        if nodo in visitados:
-            continue
-        
-        visitados.add(nodo)
-        orden_visita.append(nodo)
-        vecinos = [v for v in reversed(adj.get(nodo, [])) if v not in visitados]
-        pila.extend(vecinos)
-        
-        pasos.append({
-            "paso": len(pasos) + 1,
-            "nodo_actual": nodo,
-            "vecinos": adj.get(nodo, []),
-            "agregados_pila": vecinos,
-            "pila": pila[:],
-            "visitados": list(visitados),
-            "orden": orden_visita[:]
-        })
-    
-    return pasos, orden_visita
-
-
-def _lineas_ensamblaje_seguimiento(n_estaciones=4):
-    """
-    Genera seguimiento visual del problema de líneas de ensamblaje.
-    Retorna: pasos, tabla_dp, ruta_optima, grafo_dot
-    """
-    import random
-    random.seed(42)  # Para reproducibilidad
-    
-    # Datos de ejemplo (tiempos)
-    a = [[random.randint(3, 10) for _ in range(n_estaciones)] for _ in range(2)]  # Tiempos estación
-    t = [[random.randint(1, 4) for _ in range(n_estaciones - 1)] for _ in range(2)]  # Tiempos transferencia
-    e = [random.randint(2, 5), random.randint(2, 5)]  # Entrada
-    x = [random.randint(2, 5), random.randint(2, 5)]  # Salida
-    
-    # DP
-    f = [[0] * n_estaciones for _ in range(2)]
-    l = [[0] * n_estaciones for _ in range(2)]
-    
-    # Casos base
-    f[0][0] = e[0] + a[0][0]
-    f[1][0] = e[1] + a[1][0]
-    
-    pasos = [{
-        "paso": 1,
-        "descripcion": "Inicialización: entrar a primera estación",
-        "f1": f[0][0],
-        "f2": f[1][0],
-        "decision_1": f"e₁ + a₁₁ = {e[0]} + {a[0][0]} = {f[0][0]}",
-        "decision_2": f"e₂ + a₂₁ = {e[1]} + {a[1][0]} = {f[1][0]}"
-    }]
-    
-    # Llenar tabla
-    for j in range(1, n_estaciones):
-        # Línea 1
-        stay1 = f[0][j-1] + a[0][j]
-        cross1 = f[1][j-1] + t[1][j-1] + a[0][j]
-        if stay1 <= cross1:
-            f[0][j] = stay1
-            l[0][j] = 0
-            dec1 = f"Quedarse: f₁[{j}] + a₁[{j+1}] = {f[0][j-1]} + {a[0][j]} = {stay1} ✓"
-        else:
-            f[0][j] = cross1
-            l[0][j] = 1
-            dec1 = f"Cruzar: f₂[{j}] + t₂[{j}] + a₁[{j+1}] = {f[1][j-1]} + {t[1][j-1]} + {a[0][j]} = {cross1} ✓"
-        
-        # Línea 2
-        stay2 = f[1][j-1] + a[1][j]
-        cross2 = f[0][j-1] + t[0][j-1] + a[1][j]
-        if stay2 <= cross2:
-            f[1][j] = stay2
-            l[1][j] = 1
-            dec2 = f"Quedarse: f₂[{j}] + a₂[{j+1}] = {f[1][j-1]} + {a[1][j]} = {stay2} ✓"
-        else:
-            f[1][j] = cross2
-            l[1][j] = 0
-            dec2 = f"Cruzar: f₁[{j}] + t₁[{j}] + a₂[{j+1}] = {f[0][j-1]} + {t[0][j-1]} + {a[1][j]} = {cross2} ✓"
-        
-        pasos.append({
-            "paso": j + 1,
-            "descripcion": f"Estación {j + 1}",
-            "f1": f[0][j],
-            "f2": f[1][j],
-            "decision_1": dec1,
-            "decision_2": dec2
-        })
-    
-    # Resultado final
-    if f[0][n_estaciones-1] + x[0] <= f[1][n_estaciones-1] + x[1]:
-        f_star = f[0][n_estaciones-1] + x[0]
-        l_star = 0
-    else:
-        f_star = f[1][n_estaciones-1] + x[1]
-        l_star = 1
-    
-    # Reconstruir ruta óptima
-    ruta = [l_star]
-    for j in range(n_estaciones - 1, 0, -1):
-        ruta.insert(0, l[ruta[0]][j])
-    
-    # Generar grafo DOT
-    dot = ['digraph G {', '  rankdir=LR;', '  node [shape=box, style=filled];']
-    dot.append('  subgraph cluster_entrada { label="Entrada"; style=dashed;')
-    dot.append(f'    entrada [label="Inicio" fillcolor="#e0e0e0"];')
-    dot.append('  }')
-    
-    # Nodos de estaciones
-    for i in range(2):
-        line_color = "#90cdf4" if i == 0 else "#fbd38d"
-        dot.append(f'  subgraph cluster_linea{i+1} {{ label="Línea {i+1}"; style=rounded;')
-        for j in range(n_estaciones):
-            is_optimal = (ruta[j] == i)
-            fillcolor = "#48bb78" if is_optimal else line_color
-            penwidth = "3" if is_optimal else "1"
-            dot.append(f'    L{i+1}S{j+1} [label="S{j+1}\\na={a[i][j]}\\nf={f[i][j]}" fillcolor="{fillcolor}" penwidth="{penwidth}"];')
-        dot.append('  }')
-    
-    dot.append('  subgraph cluster_salida { label="Salida"; style=dashed;')
-    dot.append(f'    salida [label="Fin\\nTotal={f_star}" fillcolor="#48bb78"];')
-    dot.append('  }')
-    
-    # Aristas de entrada
-    dot.append(f'  entrada -> L1S1 [label="e₁={e[0]}"];')
-    dot.append(f'  entrada -> L2S1 [label="e₂={e[1]}"];')
-    
-    # Aristas entre estaciones y transferencias
-    for j in range(n_estaciones - 1):
-        # Quedarse en línea 1
-        is_opt = (ruta[j] == 0 and ruta[j+1] == 0)
-        color = "#48bb78" if is_opt else "#a0aec0"
-        penwidth = "3" if is_opt else "1"
-        dot.append(f'  L1S{j+1} -> L1S{j+2} [color="{color}" penwidth="{penwidth}"];')
-        
-        # Quedarse en línea 2
-        is_opt = (ruta[j] == 1 and ruta[j+1] == 1)
-        color = "#48bb78" if is_opt else "#a0aec0"
-        penwidth = "3" if is_opt else "1"
-        dot.append(f'  L2S{j+1} -> L2S{j+2} [color="{color}" penwidth="{penwidth}"];')
-        
-        # Cruzar de 1 a 2
-        is_opt = (ruta[j] == 0 and ruta[j+1] == 1)
-        color = "#48bb78" if is_opt else "#cbd5e0"
-        penwidth = "3" if is_opt else "1"
-        style = "solid" if is_opt else "dashed"
-        dot.append(f'  L1S{j+1} -> L2S{j+2} [label="t={t[0][j]}" style="{style}" color="{color}" penwidth="{penwidth}"];')
-        
-        # Cruzar de 2 a 1
-        is_opt = (ruta[j] == 1 and ruta[j+1] == 0)
-        color = "#48bb78" if is_opt else "#cbd5e0"
-        penwidth = "3" if is_opt else "1"
-        style = "solid" if is_opt else "dashed"
-        dot.append(f'  L2S{j+1} -> L1S{j+2} [label="t={t[1][j]}" style="{style}" color="{color}" penwidth="{penwidth}"];')
-    
-    # Aristas de salida
-    is_opt1 = (l_star == 0)
-    is_opt2 = (l_star == 1)
-    dot.append(f'  L1S{n_estaciones} -> salida [label="x₁={x[0]}" color="{"#48bb78" if is_opt1 else "#a0aec0"}" penwidth="{"3" if is_opt1 else "1"}"];')
-    dot.append(f'  L2S{n_estaciones} -> salida [label="x₂={x[1]}" color="{"#48bb78" if is_opt2 else "#a0aec0"}" penwidth="{"3" if is_opt2 else "1"}"];')
-    
-    dot.append('}')
-    
-    # Tabla DP
-    tabla_dp = {
-        "a": a,
-        "t": t,
-        "e": e,
-        "x": x,
-        "f": f,
-        "l": l,
-        "f_star": f_star,
-        "l_star": l_star
-    }
-    
-    ruta_texto = [f"L{r+1}S{j+1}" for j, r in enumerate(ruta)]
-    
-    return pasos, tabla_dp, ruta_texto, '\n'.join(dot)
-
-
-def _lcs_seguimiento(s1, s2):
-    """
-    Seguimiento del algoritmo LCS (Longest Common Subsequence).
-    Retorna: tabla_dp, pasos, subsecuencia, grafo_dot
-    """
-    m, n = len(s1), len(s2)
-    dp = [[0] * (n + 1) for _ in range(m + 1)]
-    
-    pasos = []
-    
-    # Llenar tabla DP
-    for i in range(1, m + 1):
-        for j in range(1, n + 1):
-            if s1[i-1] == s2[j-1]:
-                dp[i][j] = dp[i-1][j-1] + 1
-                pasos.append({
-                    "i": i, "j": j,
-                    "char1": s1[i-1], "char2": s2[j-1],
-                    "match": True,
-                    "valor": dp[i][j],
-                    "descripcion": f"'{s1[i-1]}' = '{s2[j-1]}' → diagonal + 1 = {dp[i][j]}"
-                })
-            else:
-                dp[i][j] = max(dp[i-1][j], dp[i][j-1])
-                pasos.append({
-                    "i": i, "j": j,
-                    "char1": s1[i-1], "char2": s2[j-1],
-                    "match": False,
-                    "valor": dp[i][j],
-                    "descripcion": f"'{s1[i-1]}' ≠ '{s2[j-1]}' → max(↑{dp[i-1][j]}, ←{dp[i][j-1]}) = {dp[i][j]}"
-                })
-    
-    # Reconstruir LCS
-    lcs = []
-    i, j = m, n
-    camino = [(i, j)]
-    while i > 0 and j > 0:
-        if s1[i-1] == s2[j-1]:
-            lcs.append(s1[i-1])
-            i -= 1
-            j -= 1
-        elif dp[i-1][j] > dp[i][j-1]:
-            i -= 1
-        else:
-            j -= 1
-        camino.append((i, j))
-    lcs.reverse()
-    
-    return dp, pasos, ''.join(lcs), camino
-
-
-def _dijkstra_seguimiento(grafo_txt, inicio):
-    """
-    Seguimiento paso a paso de Dijkstra con visualización.
-    grafo_txt formato: "A-B:4, A-C:2, B-C:1, ..."
-    """
-    import heapq
-    
-    # Parsear grafo con pesos
-    adj = {}
-    edges = []
-    for edge in grafo_txt.split(','):
-        edge = edge.strip()
-        if ':' in edge and '-' in edge:
-            parts = edge.split(':')
-            weight = int(parts[1].strip())
-            nodes = parts[0].split('-')
-            if len(nodes) == 2:
-                a, b = nodes[0].strip(), nodes[1].strip()
-                adj.setdefault(a, []).append((b, weight))
-                adj.setdefault(b, []).append((a, weight))
-                edges.append((a, b, weight))
-    
-    if not adj or inicio not in adj:
-        return [], {}, [], ""
-    
-    # Dijkstra
-    dist = {v: float('inf') for v in adj}
-    dist[inicio] = 0
-    prev = {v: None for v in adj}
-    visitados = set()
-    pq = [(0, inicio)]
-    
-    pasos = []
-    
-    while pq:
-        d, u = heapq.heappop(pq)
-        if u in visitados:
-            continue
-        visitados.add(u)
-        
-        paso = {
-            "paso": len(pasos) + 1,
-            "nodo": u,
-            "distancia": d,
-            "visitados": list(visitados),
-            "distancias": dict(dist),
-            "actualizaciones": []
-        }
-        
-        for v, w in adj[u]:
-            if v not in visitados:
-                nueva_dist = d + w
-                if nueva_dist < dist[v]:
-                    old_dist = dist[v]
-                    dist[v] = nueva_dist
-                    prev[v] = u
-                    heapq.heappush(pq, (nueva_dist, v))
-                    paso["actualizaciones"].append({
-                        "nodo": v,
-                        "dist_anterior": old_dist if old_dist != float('inf') else "∞",
-                        "dist_nueva": nueva_dist,
-                        "via": u
-                    })
-        
-        pasos.append(paso)
-    
-    # Generar DOT con caminos mínimos
-    dot = ['digraph G {', '  rankdir=LR;', '  node [shape=circle, style=filled];']
-    
-    # Nodos con distancias
-    for v in adj:
-        d_str = str(dist[v]) if dist[v] != float('inf') else "∞"
-        fillcolor = "#48bb78" if v == inicio else "#90cdf4"
-        dot.append(f'  {v} [label="{v}\\nd={d_str}" fillcolor="{fillcolor}"];')
-    
-    # Aristas - resaltar caminos mínimos
-    added_edges = set()
-    for a, b, w in edges:
-        if (a, b) in added_edges or (b, a) in added_edges:
-            continue
-        added_edges.add((a, b))
-        
-        is_shortest = (prev.get(b) == a) or (prev.get(a) == b)
-        color = "#48bb78" if is_shortest else "#a0aec0"
-        penwidth = "3" if is_shortest else "1"
-        dot.append(f'  {a} -> {b} [label="{w}" dir="none" color="{color}" penwidth="{penwidth}"];')
-    
-    dot.append('}')
-    
-    return pasos, dist, prev, '\n'.join(dot)
-
-
-def _matriz_encadenada_seguimiento(dims):
-    """
-    Seguimiento de multiplicación de matrices encadenadas.
-    dims: lista de dimensiones [p0, p1, p2, ..., pn] para matrices A1(p0xp1), A2(p1xp2), ...
-    """
-    n = len(dims) - 1  # número de matrices
-    m = [[0] * n for _ in range(n)]  # costos mínimos
-    s = [[0] * n for _ in range(n)]  # puntos de división óptimos
-    
-    pasos = []
-    
-    # Longitud de cadena de 2 a n
-    for length in range(2, n + 1):
-        for i in range(n - length + 1):
-            j = i + length - 1
-            m[i][j] = float('inf')
-            
-            mejor_k = i
-            for k in range(i, j):
-                costo = m[i][k] + m[k+1][j] + dims[i] * dims[k+1] * dims[j+1]
-                if costo < m[i][j]:
-                    m[i][j] = costo
-                    s[i][j] = k
-                    mejor_k = k
-            
-            pasos.append({
-                "longitud": length,
-                "i": i + 1, "j": j + 1,
-                "costo": m[i][j],
-                "k_optimo": mejor_k + 1,
-                "descripcion": f"M[{i+1},{j+1}] = {m[i][j]} (dividir en k={mejor_k+1})"
-            })
-    
-    # Reconstruir paréntesis óptimos
-    def parentizar(i, j):
-        if i == j:
-            return f"A{i+1}"
-        else:
-            k = s[i][j]
-            return f"({parentizar(i, k)} × {parentizar(k+1, j)})"
-    
-    orden_optimo = parentizar(0, n - 1)
-    
-    return m, s, pasos, orden_optimo
-
-
-def _mochila_seguimiento(pesos, valores, capacidad):
-    """
-    Seguimiento del problema de la mochila 0/1.
-    """
-    n = len(pesos)
-    dp = [[0] * (capacidad + 1) for _ in range(n + 1)]
-    
-    pasos = []
-    
-    for i in range(1, n + 1):
-        for w in range(capacidad + 1):
-            if pesos[i-1] <= w:
-                sin_item = dp[i-1][w]
-                con_item = dp[i-1][w - pesos[i-1]] + valores[i-1]
-                if con_item > sin_item:
-                    dp[i][w] = con_item
-                    decision = f"Incluir item {i} (peso={pesos[i-1]}, valor={valores[i-1]})"
-                else:
-                    dp[i][w] = sin_item
-                    decision = f"No incluir item {i}"
-            else:
-                dp[i][w] = dp[i-1][w]
-                decision = f"Item {i} no cabe (peso={pesos[i-1]} > {w})"
-            
-            if w == capacidad:  # Solo guardar pasos relevantes
-                pasos.append({
-                    "item": i,
-                    "peso": pesos[i-1],
-                    "valor": valores[i-1],
-                    "capacidad": w,
-                    "dp_valor": dp[i][w],
-                    "decision": decision
-                })
-    
-    # Reconstruir solución
-    items_seleccionados = []
-    w = capacidad
-    for i in range(n, 0, -1):
-        if dp[i][w] != dp[i-1][w]:
-            items_seleccionados.append(i)
-            w -= pesos[i-1]
-    items_seleccionados.reverse()
-    
-    return dp, pasos, items_seleccionados, dp[n][capacidad]
-
-
-def _generar_grafo_bfs_dfs(grafo_txt, orden_visita, tipo="bfs"):
-    """Genera DOT para visualizar BFS o DFS con orden de visita."""
-    adj = {}
-    edges = []
-    for edge in grafo_txt.split(','):
-        edge = edge.strip()
-        if '-' in edge:
-            parts = edge.split('-')
-            if len(parts) == 2:
-                a, b = parts[0].strip(), parts[1].strip()
-                adj.setdefault(a, []).append(b)
-                adj.setdefault(b, []).append(a)
-                if (a, b) not in edges and (b, a) not in edges:
-                    edges.append((a, b))
-    
-    if not orden_visita:
-        return ""
-    
-    dot = ['digraph G {', '  rankdir=TB;', '  node [shape=circle, style=filled];']
-    
-    # Colores por orden de visita
-    colores = ["#48bb78", "#38a169", "#2f855a", "#276749", "#22543d"]
-    
-    for i, nodo in enumerate(orden_visita):
-        color = colores[min(i, len(colores) - 1)]
-        dot.append(f'  {nodo} [label="{nodo}\\n#{i+1}" fillcolor="{color}" fontcolor="white"];')
-    
-    # Nodos no visitados
-    for nodo in adj:
-        if nodo not in orden_visita:
-            dot.append(f'  {nodo} [label="{nodo}" fillcolor="#e2e8f0"];')
-    
-    # Aristas del árbol de recorrido
-    aristas_arbol = set()
-    for i, nodo in enumerate(orden_visita[1:], 1):
-        # Encontrar padre en el recorrido
-        for j in range(i - 1, -1, -1):
-            padre = orden_visita[j]
-            if nodo in adj.get(padre, []):
-                aristas_arbol.add((padre, nodo))
-                break
-    
-    for a, b in edges:
-        if (a, b) in aristas_arbol or (b, a) in aristas_arbol:
-            dot.append(f'  {a} -> {b} [dir="none" color="#48bb78" penwidth="3"];')
-        else:
-            dot.append(f'  {a} -> {b} [dir="none" color="#cbd5e0" style="dashed"];')
-    
-    dot.append('}')
-    return '\n'.join(dot)
-
-
-# Información de casos de complejidad para algoritmos de ordenamiento
-COMPLEJIDAD_ORDENAMIENTO = {
-    "quicksort": {
-        "nombre": "QuickSort",
-        "mejor": "O(n log n)",
-        "mejor_desc": "Pivote siempre divide el arreglo a la mitad",
-        "promedio": "O(n log n)",
-        "promedio_desc": "Caso típico con datos aleatorios",
-        "peor": "O(n²)",
-        "peor_desc": "Arreglo ya ordenado o inversamente ordenado (pivote extremo)",
-        "espacio": "O(log n)",
-        "estable": "No"
-    },
-    "mergesort": {
-        "nombre": "Merge Sort",
-        "mejor": "O(n log n)",
-        "mejor_desc": "Siempre divide y fusiona",
-        "promedio": "O(n log n)",
-        "promedio_desc": "División perfecta siempre",
-        "peor": "O(n log n)",
-        "peor_desc": "Mismo comportamiento en todos los casos",
-        "espacio": "O(n)",
-        "estable": "Sí"
-    },
-    "burbuja": {
-        "nombre": "Bubble Sort",
-        "mejor": "O(n)",
-        "mejor_desc": "Arreglo ya ordenado (con optimización)",
-        "promedio": "O(n²)",
-        "promedio_desc": "Caso típico",
-        "peor": "O(n²)",
-        "peor_desc": "Arreglo inversamente ordenado",
-        "espacio": "O(1)",
-        "estable": "Sí"
-    },
-    "insercion": {
-        "nombre": "Insertion Sort",
-        "mejor": "O(n)",
-        "mejor_desc": "Arreglo ya ordenado",
-        "promedio": "O(n²)",
-        "promedio_desc": "Caso típico",
-        "peor": "O(n²)",
-        "peor_desc": "Arreglo inversamente ordenado",
-        "espacio": "O(1)",
-        "estable": "Sí"
-    },
-    "seleccion": {
-        "nombre": "Selection Sort",
-        "mejor": "O(n²)",
-        "mejor_desc": "Siempre busca el mínimo en todo el subarreglo",
-        "promedio": "O(n²)",
-        "promedio_desc": "Mismo comportamiento siempre",
-        "peor": "O(n²)",
-        "peor_desc": "Mismo comportamiento siempre",
-        "espacio": "O(1)",
-        "estable": "No"
-    },
-    "heapsort": {
-        "nombre": "Heap Sort",
-        "mejor": "O(n log n)",
-        "mejor_desc": "Construcción y extracción del heap",
-        "promedio": "O(n log n)",
-        "promedio_desc": "Comportamiento consistente",
-        "peor": "O(n log n)",
-        "peor_desc": "Mismo en todos los casos",
-        "espacio": "O(1)",
-        "estable": "No"
-    }
-}
 
 
 def main():
@@ -1538,53 +253,11 @@ def main():
     </div>
     """, unsafe_allow_html=True)
     
-    # Sidebar
+    # Sidebar - REORGANIZADO: Ejemplos primero (punto de entrada más común)
     with st.sidebar:
-        st.markdown("## ⚙️ Configuración")
-        
-        st.markdown("#### 🔬 Técnica de Análisis")
-        tecnica_analisis = st.selectbox(
-            "Técnica",
-            [
-                "🤖 Automático",
-                "📐 Teorema Maestro",
-                "🔄 Método de Sustitución", 
-                "🌳 Árbol de Recursión",
-                "📊 Conteo de Operaciones",
-                "🔗 Análisis de Grafos",
-                "💾 Programación Dinámica"
-            ],
-            label_visibility="collapsed",
-            help="Selecciona la técnica de análisis a aplicar"
-        )
-        
-        st.markdown("---")
-        st.markdown("#### 🤖 Modelo de IA")
-        modelos = ["📊 Análisis Local"]
-        if GEMINI_AVAILABLE:
-            modelos.insert(0, "✨ Google Gemini")
-        llm_model = st.selectbox("Modelo", modelos, label_visibility="collapsed")
-        
-        llm_api_key = ""
-        if llm_model == "✨ Google Gemini":
-            # Leer API key únicamente de .env (no se muestra en la UI por seguridad)
-            llm_api_key = os.getenv("GEMINI_API_KEY", "")
-            if llm_api_key:
-                st.success("✅ API Key configurada desde `.env`")
-            else:
-                st.warning("⚠️ Configura `GEMINI_API_KEY` en tu archivo `.env`")
-                st.markdown("<small><a href='https://aistudio.google.com/app/apikey'>🔗 Obtener API Key gratis</a></small>", unsafe_allow_html=True)
-        
-        st.markdown("---")
-        st.markdown("#### 🎛️ Visualizaciones")
-        mostrar_comparacion = st.checkbox("📈 Gráfico comparativo", True)
-        mostrar_grafico = st.checkbox("📊 Gráfico individual", True)
-        mostrar_traza = st.checkbox("📍 Traza de ejecución", True)
-        mostrar_diagramas = st.checkbox("🔀 Diagramas DOT", True)
-        validar_llm = st.checkbox("🤖 Validar con IA", False)
-        
-        st.markdown("---")
-        st.markdown("#### 📚 Temas de Clase")
+        # ===== EJEMPLOS PRIMERO =====
+        st.markdown("## 📂 Ejemplos de Algoritmos")
+        st.caption("Selecciona un algoritmo para ver su análisis")
         
         # Categorías organizadas por temas del curso
         categorias = {
@@ -1614,6 +287,24 @@ def main():
                 "Potencia Rápida - O(log n)": {
                     "archivo": "tests/ejemplos/potencia_rapida.txt",
                     "desc": "Calcula base^exp dividiendo exponente a la mitad. Divide y vencerás."
+                },
+            },
+            "📊 Ordenamientos Simples": {
+                "Burbuja - O(n²)": {
+                    "archivo": "tests/ejemplos/burbuja.txt",
+                    "desc": "Compara e intercambia elementos adyacentes. Simple pero ineficiente."
+                },
+                "Inserción - O(n²)": {
+                    "archivo": "tests/ejemplos/insercion.txt",
+                    "desc": "Inserta cada elemento en su posición correcta. Bueno para datos casi ordenados."
+                },
+                "Selección - O(n²)": {
+                    "archivo": "tests/ejemplos/seleccion.txt",
+                    "desc": "Selecciona el mínimo en cada pasada. Mínimo de intercambios."
+                },
+                "HeapSort - O(n log n)": {
+                    "archivo": "tests/ejemplos/heap_sort.txt",
+                    "desc": "Usa un heap binario para ordenar. In-place y estable en tiempo."
                 },
             },
             "🔄 Ecuaciones de Recurrencia": {
@@ -1777,13 +468,62 @@ def main():
                     contenido_ej = load_example(ejemplo_archivo) or f"// {ejemplo_sel} no encontrado"
                     st.session_state.input_text = contenido_ej
                     st.session_state.last_example = ejemplo_archivo
-    
-    # Main
-    col_in, col_out = st.columns([1, 1])
-    
-    with col_in:
-        st.markdown("### 📝 Entrada de Algoritmo")
         
+        # ===== CONFIGURACIÓN (colapsable) =====
+        st.markdown("---")
+        with st.expander("⚙️ Configuración Avanzada", expanded=False):
+            st.markdown("##### 📐 Método de Análisis")
+            tecnica_analisis = st.selectbox(
+                "Técnica",
+                [
+                    "🤖 Automático",
+                    "📐 Teorema Maestro",
+                    "🔄 Método de Sustitución", 
+                    "🌳 Árbol de Recursión",
+                    "📊 Conteo de Operaciones",
+                    "🔗 Análisis de Grafos",
+                    "💾 Programación Dinámica"
+                ],
+                label_visibility="collapsed",
+                help="Selecciona la técnica de análisis a aplicar"
+            )
+            
+            st.markdown("##### 🤖 Modelo de IA")
+            modelos = ["📊 Análisis Local"]
+            if GEMINI_AVAILABLE:
+                modelos.insert(0, "✨ Google Gemini")
+            llm_model = st.selectbox("Modelo", modelos, label_visibility="collapsed")
+            
+            llm_api_key = ""
+            if llm_model == "✨ Google Gemini":
+                llm_api_key = os.getenv("GEMINI_API_KEY", "")
+                if llm_api_key:
+                    st.success("✅ API Key desde `.env`")
+                else:
+                    st.warning("⚠️ Configura `GEMINI_API_KEY` en `.env`")
+                    st.markdown("<small><a href='https://aistudio.google.com/app/apikey'>🔗 Obtener API Key</a></small>", unsafe_allow_html=True)
+        
+        # ===== VISUALIZACIONES =====
+        st.markdown("---")
+        st.markdown("#### 📊 Mostrar")
+        col_v1, col_v2 = st.columns(2)
+        with col_v1:
+            mostrar_grafico = st.checkbox("Gráficos", True)
+            mostrar_traza = st.checkbox("Traza", True)
+        with col_v2:
+            mostrar_comparacion = st.checkbox("Comparar", True)
+            mostrar_diagramas = st.checkbox("Diagramas", True)
+        validar_llm = st.checkbox("🤖 Validar con IA", False)
+    
+    # ===== ÁREA PRINCIPAL =====
+    # Layout responsivo: entrada arriba, resultados abajo para mejor lectura
+    
+    st.markdown("### 📝 Código del Algoritmo")
+    
+    # Diseño de dos columnas para entrada compacta
+    col_in, col_btn = st.columns([4, 1])
+        
+    with col_in:
         if not st.session_state.input_text:
             st.session_state.input_text = (
                 """ALGORITMO sumar_hasta_n
@@ -1803,209 +543,218 @@ FIN"""
             "Código",
             key="input_text",
             value=st.session_state.input_text,
-            height=320,
-            placeholder="Escribe pseudocódigo...",
+            height=220,
+            placeholder="Escribe o pega tu pseudocódigo aquí...",
             label_visibility="collapsed"
         )
-        
-        c1, c2, c3 = st.columns([1, 2, 1])
-        with c2:
-            if st.button("🚀 Analizar Algoritmo", use_container_width=True):  # TODO: cambiar a width='stretch' cuando se actualice Streamlit
-                st.session_state.analyzed = True
     
-    with col_out:
-        if st.session_state.get("analyzed") and st.session_state.input_text.strip():
-            with st.spinner("🔄 Analizando..."):
-                try:
-                    # Procesar
-                    gemini = None
-                    if llm_model == "✨ Google Gemini" and llm_api_key:
-                        try:
-                            gemini = GeminiClient(llm_api_key)
-                            if not any(k in entrada.upper() for k in ["ALGORITMO", "INICIO", "FIN"]):
-                                pseudo = gemini.translate_to_pseudocode(entrada)
-                                st.success("✅ Traducido con Gemini")
-                            else:
-                                pseudo = st.session_state.input_text
-                        except:
-                            parser = NaturalLanguageParser()
-                            pseudo = parser.to_pseudocode(st.session_state.input_text)
-                    else:
+    with col_btn:
+        st.markdown("<br>", unsafe_allow_html=True)  # Espaciado
+        if st.button("🚀 Analizar", use_container_width=True, type="primary", help="Ctrl+Enter"):
+            st.session_state.analyzed = True
+        st.caption("💡 Ejemplos en el menú lateral")
+    
+    # ===== ZONA DE RESULTADOS =====
+    if st.session_state.get("analyzed") and st.session_state.input_text.strip():
+        st.markdown("---")
+        
+        with st.spinner("🔄 Analizando..."):
+            try:
+                # Procesar
+                gemini = None
+                if llm_model == "✨ Google Gemini" and llm_api_key:
+                    try:
+                        gemini = GeminiClient(llm_api_key)
+                        if not any(k in entrada.upper() for k in ["ALGORITMO", "INICIO", "FIN"]):
+                            pseudo = gemini.translate_to_pseudocode(entrada)
+                            st.success("✅ Traducido con Gemini")
+                        else:
+                            pseudo = st.session_state.input_text
+                    except:
                         parser = NaturalLanguageParser()
                         pseudo = parser.to_pseudocode(st.session_state.input_text)
-                    
-                    with st.expander("📄 Pseudocódigo", expanded=False):
-                        st.code(pseudo, language="pascal")
-                    
-                    # Mapeo de técnica seleccionada
-                    tecnica_map = {
-                        "🤖 Automático": None,
-                        "📐 Teorema Maestro": "teorema_maestro",
-                        "🔄 Método de Sustitución": "sustitucion",
-                        "🌳 Árbol de Recursión": "arbol_recursion",
-                        "📊 Conteo de Operaciones": "conteo",
-                        "🔗 Análisis de Grafos": "grafos",
-                        "💾 Programación Dinámica": "programacion_dinamica"
-                    }
-                    tecnica_forzada = tecnica_map.get(tecnica_analisis)
-                    
-                    # Análisis
-                    analyzer = ComplexityAnalyzer()
-                    comp = analyzer.analyze(pseudo, tecnica_forzada=tecnica_forzada)
-                    
-                    # Mostrar técnica usada
+                else:
+                    parser = NaturalLanguageParser()
+                    pseudo = parser.to_pseudocode(st.session_state.input_text)
+                
+                # Pseudocódigo colapsado
+                with st.expander("📄 Ver Pseudocódigo Procesado", expanded=False):
+                    st.code(pseudo, language="pascal")
+                
+                # Mapeo de técnica seleccionada
+                tecnica_map = {
+                    "🤖 Automático": None,
+                    "📐 Teorema Maestro": "teorema_maestro",
+                    "🔄 Método de Sustitución": "sustitucion",
+                    "🌳 Árbol de Recursión": "arbol_recursion",
+                    "📊 Conteo de Operaciones": "conteo",
+                    "🔗 Análisis de Grafos": "grafos",
+                    "💾 Programación Dinámica": "programacion_dinamica"
+                }
+                tecnica_forzada = tecnica_map.get(tecnica_analisis)
+                
+                # Análisis
+                analyzer = ComplexityAnalyzer()
+                comp = analyzer.analyze(pseudo, tecnica_forzada=tecnica_forzada)
+                
+                # Problema detectado y técnica usada
+                det_id, det_nombre = _detectar_algoritmo(pseudo)
+                
+                col_info1, col_info2 = st.columns(2)
+                with col_info1:
+                    st.markdown(f'''<div class="info-banner">
+                        🧩 <strong>Algoritmo:</strong> {det_nombre}
+                    </div>''', unsafe_allow_html=True)
+                with col_info2:
                     if tecnica_analisis != "🤖 Automático":
-                        st.info(f"🔬 **Técnica aplicada:** {tecnica_analisis.split(' ', 1)[1]}")
-                    # Problema detectado (en español)
-                    det_id, det_nombre = _detectar_algoritmo(pseudo)
-                    st.markdown(f'''<div class="info-banner">
-                        🧩 <strong>Problema detectado:</strong> {det_nombre}
+                        st.info(f"🔬 Técnica: {tecnica_analisis.split(' ', 1)[1]}")
+                    else:
+                        st.info("🤖 Técnica: Automática")
+                
+                # ===== RESULTADO PRINCIPAL: COMPLEJIDAD =====
+                st.markdown("### ⚡ Complejidad Computacional")
+                
+                o_style = get_complexity_style(comp.get("O", ""))
+                t_style = get_complexity_style(comp.get("Theta", ""))
+                w_style = get_complexity_style(comp.get("Omega", ""))
+                
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    st.markdown(f'''<div class="complexity-card" style="--border-accent:{o_style['border']};background:{o_style['bg']};" role="group" aria-label="Cota superior">
+                        <div class="complexity-label">O (Cota Superior)</div>
+                        <div class="complexity-value">{comp.get("O","?")}</div>
+                        <div class="complexity-desc">{o_style['desc']}</div>
+                        <span class="complexity-chip">Superior</span>
                     </div>''', unsafe_allow_html=True)
-                    
-                    st.markdown("### ⚡ Complejidad Computacional")
-                    
-                    o_style = get_complexity_style(comp.get("O", ""))
-                    t_style = get_complexity_style(comp.get("Theta", ""))
-                    w_style = get_complexity_style(comp.get("Omega", ""))
-                    
-                    c1, c2, c3 = st.columns(3)
-                    with c1:
-                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{o_style['border']};background:{o_style['bg']};" role="group" aria-label="Cota superior">
-                            <div class="complexity-label">O (Cota Superior)</div>
-                            <div class="complexity-value">{comp.get("O","?")}</div>
-                            <div class="complexity-desc">{o_style['desc']}</div>
-                            <span class="complexity-chip">Superior</span>
-                        </div>''', unsafe_allow_html=True)
-                    with c2:
-                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{t_style['border']};background:{t_style['bg']};" role="group" aria-label="Cota ajustada">
-                            <div class="complexity-label">Θ (Cota Ajustada)</div>
-                            <div class="complexity-value">{comp.get("Theta","?")}</div>
-                            <div class="complexity-desc">{t_style['desc']}</div>
-                            <span class="complexity-chip">Ajustada</span>
-                        </div>''', unsafe_allow_html=True)
-                    with c3:
-                        st.markdown(f'''<div class="complexity-card" style="--border-accent:{w_style['border']};background:{w_style['bg']};" role="group" aria-label="Cota inferior">
-                            <div class="complexity-label">Ω (Cota Inferior)</div>
-                            <div class="complexity-value">{comp.get("Omega","?")}</div>
-                            <div class="complexity-desc">{w_style['desc']}</div>
-                            <span class="complexity-chip">Inferior</span>
-                        </div>''', unsafe_allow_html=True)
-                    
-                    # Interpretación
-                    st.markdown(f'''<div class="info-banner">
-                        <strong>🎯 Interpretación:</strong> {comp.get('Cota_Fuerte', 'N/A')}
+                with c2:
+                    st.markdown(f'''<div class="complexity-card" style="--border-accent:{t_style['border']};background:{t_style['bg']};" role="group" aria-label="Cota ajustada">
+                        <div class="complexity-label">Θ (Cota Ajustada)</div>
+                        <div class="complexity-value">{comp.get("Theta","?")}</div>
+                        <div class="complexity-desc">{t_style['desc']}</div>
+                        <span class="complexity-chip">Ajustada</span>
                     </div>''', unsafe_allow_html=True)
+                with c3:
+                    st.markdown(f'''<div class="complexity-card" style="--border-accent:{w_style['border']};background:{w_style['bg']};" role="group" aria-label="Cota inferior">
+                        <div class="complexity-label">Ω (Cota Inferior)</div>
+                        <div class="complexity-value">{comp.get("Omega","?")}</div>
+                        <div class="complexity-desc">{w_style['desc']}</div>
+                        <span class="complexity-chip">Inferior</span>
+                    </div>''', unsafe_allow_html=True)
+                
+                # Interpretación
+                st.markdown(f'''<div class="info-banner">
+                    <strong>🎯 Interpretación:</strong> {comp.get('Cota_Fuerte', 'N/A')}
+                </div>''', unsafe_allow_html=True)
+                
+                # Casos de Complejidad (Mejor, Promedio, Peor)
+                alg_id_casos, alg_nombre_casos = _detectar_algoritmo(pseudo)
+                casos_info = _obtener_casos_complejidad(alg_id_casos)
+                
+                if casos_info:
+                    st.markdown("### 📊 Análisis por Casos")
                     
-                    # Casos de Complejidad (Mejor, Promedio, Peor)
-                    alg_id_casos, alg_nombre_casos = _detectar_algoritmo(pseudo)
-                    casos_info = _obtener_casos_complejidad(alg_id_casos)
+                    col_mejor, col_prom, col_peor = st.columns(3)
                     
-                    if casos_info:
-                        st.markdown("### 📊 Análisis por Casos de Complejidad")
-                        st.markdown(f"**Algoritmo detectado:** {alg_nombre_casos}")
-                        
-                        col_mejor, col_prom, col_peor = st.columns(3)
-                        
-                        mejor = casos_info["mejor"]
-                        promedio = casos_info["promedio"]
-                        peor = casos_info["peor"]
-                        
-                        with col_mejor:
-                            st.markdown(f'''<div style="background: linear-gradient(135deg, #1a3d1a 0%, #0f2d0f 100%); 
-                                        border: 2px solid #2d5a2d; border-radius: 12px; padding: 1rem; text-align: center;">
-                                <div style="font-size: 2rem;">{mejor[2]}</div>
-                                <div style="color: #4ade80; font-weight: 700; font-size: 0.9rem;">MEJOR CASO</div>
-                                <div style="color: #86efac; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{mejor[0]}</div>
-                                <div style="color: #a7f3d0; font-size: 0.75rem;">{mejor[1]}</div>
-                            </div>''', unsafe_allow_html=True)
-                        
-                        with col_prom:
-                            st.markdown(f'''<div style="background: linear-gradient(135deg, #3d3d1a 0%, #2d2d0f 100%); 
-                                        border: 2px solid #5a5a2d; border-radius: 12px; padding: 1rem; text-align: center;">
-                                <div style="font-size: 2rem;">{promedio[2]}</div>
-                                <div style="color: #fbbf24; font-weight: 700; font-size: 0.9rem;">CASO PROMEDIO</div>
-                                <div style="color: #fde68a; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{promedio[0]}</div>
-                                <div style="color: #fef3c7; font-size: 0.75rem;">{promedio[1]}</div>
-                            </div>''', unsafe_allow_html=True)
-                        
-                        with col_peor:
-                            st.markdown(f'''<div style="background: linear-gradient(135deg, #3d1a1a 0%, #2d0f0f 100%); 
-                                        border: 2px solid #5a2d2d; border-radius: 12px; padding: 1rem; text-align: center;">
-                                <div style="font-size: 2rem;">{peor[2]}</div>
-                                <div style="color: #f87171; font-weight: 700; font-size: 0.9rem;">PEOR CASO</div>
-                                <div style="color: #fca5a5; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{peor[0]}</div>
-                                <div style="color: #fecaca; font-size: 0.75rem;">{peor[1]}</div>
-                            </div>''', unsafe_allow_html=True)
-                        
-                        # Descripción del algoritmo
-                        st.markdown(f'''<div style="background: {COLORS['surface']}; border-left: 4px solid {COLORS['primary']}; 
-                                    padding: 1rem; margin-top: 1rem; border-radius: 0 8px 8px 0;">
-                            <strong style="color: {COLORS['primary']};">💡 Nota:</strong>
-                            <span style="color: {COLORS['text_secondary']};">{casos_info["descripcion"]}</span>
+                    mejor = casos_info["mejor"]
+                    promedio = casos_info["promedio"]
+                    peor = casos_info["peor"]
+                    
+                    with col_mejor:
+                        st.markdown(f'''<div style="background: linear-gradient(135deg, #1a3d1a 0%, #0f2d0f 100%); 
+                                    border: 2px solid #2d5a2d; border-radius: 12px; padding: 1rem; text-align: center;">
+                            <div style="font-size: 2rem;">{mejor[2]}</div>
+                            <div style="color: #4ade80; font-weight: 700; font-size: 0.9rem;">MEJOR CASO</div>
+                            <div style="color: #86efac; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{mejor[0]}</div>
+                            <div style="color: #a7f3d0; font-size: 0.75rem;">{mejor[1]}</div>
                         </div>''', unsafe_allow_html=True)
                     
-                    # Gráficos con Plotly
+                    with col_prom:
+                        st.markdown(f'''<div style="background: linear-gradient(135deg, #3d3d1a 0%, #2d2d0f 100%); 
+                                    border: 2px solid #5a5a2d; border-radius: 12px; padding: 1rem; text-align: center;">
+                            <div style="font-size: 2rem;">{promedio[2]}</div>
+                            <div style="color: #fbbf24; font-weight: 700; font-size: 0.9rem;">CASO PROMEDIO</div>
+                            <div style="color: #fde68a; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{promedio[0]}</div>
+                            <div style="color: #fef3c7; font-size: 0.75rem;">{promedio[1]}</div>
+                        </div>''', unsafe_allow_html=True)
+                    
+                    with col_peor:
+                        st.markdown(f'''<div style="background: linear-gradient(135deg, #3d1a1a 0%, #2d0f0f 100%); 
+                                    border: 2px solid #5a2d2d; border-radius: 12px; padding: 1rem; text-align: center;">
+                            <div style="font-size: 2rem;">{peor[2]}</div>
+                            <div style="color: #f87171; font-weight: 700; font-size: 0.9rem;">PEOR CASO</div>
+                            <div style="color: #fca5a5; font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0;">{peor[0]}</div>
+                            <div style="color: #fecaca; font-size: 0.75rem;">{peor[1]}</div>
+                        </div>''', unsafe_allow_html=True)
+                    
+                    # Descripción del algoritmo
+                    st.caption(f"💡 {casos_info['descripcion']}")
+                
+                # Gráficos con Plotly (en expander para no ocupar tanto espacio)
+                with st.expander("📈 Gráficos de Crecimiento", expanded=False):
                     if mostrar_grafico:
                         fig_single = generate_single_chart(comp.get("O", "O(n)"))
-                        fig_single.update_layout(height=400)
-                        st.plotly_chart(fig_single, use_container_width=True)  # Plotly usa use_container_width
+                        fig_single.update_layout(height=350)
+                        st.plotly_chart(fig_single, use_container_width=True)
 
                     if mostrar_comparacion:
                         fig_comp = generate_comparison_chart()
-                        fig_comp.update_layout(height=400)
-                        st.plotly_chart(fig_comp, use_container_width=True)  # Plotly usa use_container_width
-                    
-                    # Razonamiento
-                    if comp.get("Razonamiento"):
-                        with st.expander("🧠 Razonamiento del Análisis", expanded=True):
-                            st.markdown('''
-                            <div style="background:{COLORS['surface']}; border:1px solid {COLORS['border']}; border-radius:12px; padding:1rem;">
-                            ''', unsafe_allow_html=True)
-                            for i, p in enumerate(comp["Razonamiento"], 1):
-                                st.markdown(f'''
-                                <div style="background:{COLORS['surface']}; 
-                                            border-left:4px solid {COLORS['secondary']}; padding:0.75rem 1rem; 
-                                            margin:0.45rem 0; border-radius:0 8px 8px 0; font-size:0.75rem;">
-                                    <span style="color:{COLORS['primary']}; font-weight:700;">Paso {i}:</span>
-                                    <span style="color:{COLORS['text_secondary']};">{p}</span>
-                                </div>''', unsafe_allow_html=True)
-                            st.markdown('</div>', unsafe_allow_html=True)
-                    
-                    # Recurrencia
-                    if comp.get("Relacion_Recurrencia"):
-                        st.markdown("#### 🔢 Relación de Recurrencia")
+                        fig_comp.update_layout(height=350)
+                        st.plotly_chart(fig_comp, use_container_width=True)
+                
+                # Razonamiento (colapsado por defecto)
+                if comp.get("Razonamiento"):
+                    with st.expander("🧠 Razonamiento del Análisis", expanded=False):
+                        for i, p in enumerate(comp["Razonamiento"], 1):
+                            st.markdown(f'''
+                            <div style="background:{COLORS['surface']}; 
+                                        border-left:4px solid {COLORS['secondary']}; padding:0.75rem 1rem; 
+                                        margin:0.45rem 0; border-radius:0 8px 8px 0; font-size:0.85rem;">
+                                <span style="color:{COLORS['primary']}; font-weight:700;">Paso {i}:</span>
+                                <span style="color:{COLORS['text_secondary']};">{p}</span>
+                            </div>''', unsafe_allow_html=True)
+                
+                # Recurrencia
+                if comp.get("Relacion_Recurrencia"):
+                    with st.expander("🔢 Relación de Recurrencia", expanded=False):
                         st.code(comp["Relacion_Recurrencia"])
                         st.caption(f"📐 {comp.get('Tecnica_Aplicada', '')}")
-                
-                except Exception as e:
-                    st.error(f"❌ Error: {e}")
-        
-        elif st.session_state.get("analyzed") and not st.session_state.input_text.strip():
-            st.warning("⚠️ Ingresa un algoritmo para analizar.")
-        else:
-            st.markdown(f'''<div class="guide-box" role="note" aria-label="Guía inicial">
-                <h3 style="color:{COLORS['primary']};">👈 Ingresa tu algoritmo</h3>
-                <p style="color:{COLORS['text_secondary']};">Escribe pseudocódigo o describe el algoritmo en lenguaje natural.</p>
-                <br>
-                <p style="color:{COLORS['text_secondary']}; font-size: 0.85rem; line-height:1.4;">
-                    ✅ Complejidad (O, Θ, Ω)<br>
-                    ✅ Gráficos de crecimiento<br>
-                    ✅ Patrones algorítmicos<br>
-                    ✅ Traza de ejecución<br>
-                    ✅ Integración con Gemini IA
-                </p>
-            </div>''', unsafe_allow_html=True)
+            
+            except Exception as e:
+                st.error(f"❌ Error: {e}")
     
-    # Tabs adicionales
+    elif st.session_state.get("analyzed") and not st.session_state.input_text.strip():
+        st.warning("⚠️ Ingresa un algoritmo para analizar.")
+    else:
+        st.markdown(f'''<div class="guide-box" role="note" aria-label="Guía inicial">
+            <h3 style="color:{COLORS['primary']};">👈 Ingresa tu algoritmo</h3>
+            <p style="color:{COLORS['text_secondary']};">Escribe pseudocódigo o selecciona un ejemplo del menú lateral.</p>
+            <p style="color:{COLORS['text_secondary']}; font-size: 0.85rem; line-height:1.6; margin-top:1rem;">
+                ✅ Complejidad (O, Θ, Ω) &nbsp;•&nbsp; ✅ Gráficos de crecimiento<br>
+                ✅ Patrones algorítmicos &nbsp;•&nbsp; ✅ Traza de ejecución<br>
+                ✅ Integración con Gemini IA
+            </p>
+        </div>''', unsafe_allow_html=True)
+    
+    # Tabs adicionales - REORGANIZADAS con nombres más claros
     if st.session_state.get("analyzed") and st.session_state.input_text.strip():
         st.markdown("---")
-        tabs = st.tabs(["🎯 Patrón", "📍 Traza", "🌳 Árboles", "🔀 Diagramas", "🤖 IA", "💬 Chat"])
+        # Reducido de 7 a 5 tabs (fusionando IA + Chat)
+        tabs = st.tabs([
+            "🎯 Patrón",
+            "📍 Traza", 
+            "⏱️ Benchmark",
+            "🌳 Árboles",
+            "🔀 Diagramas",
+            "🤖 IA & Chat"
+        ])
         
         parser = NaturalLanguageParser()
         entrada_txt = st.session_state.input_text
         pseudo = parser.to_pseudocode(entrada_txt) if not any(k in entrada_txt.upper() for k in ["ALGORITMO", "INICIO"]) else entrada_txt
         
+        # ===== TAB 0: PATRÓN =====
         with tabs[0]:
+            st.markdown("#### 🎯 Patrón Algorítmico Detectado")
             try:
                 validator = AlgorithmValidator()
                 matches = validator.get_all_matches(pseudo)
@@ -2026,10 +775,11 @@ FIN"""
                     if t:
                         st.success(f"✅ Patrón: **{t}**")
                     else:
-                        st.info("🔍 No se detectó patrón conocido.")
+                        st.info("🔍 No se detectó un patrón común. El análisis sigue siendo válido.")
             except Exception as e:
                 st.warning(f"Error: {e}")
         
+        # ===== TAB 1: TRAZA =====
         with tabs[1]:
             if mostrar_traza:
                 try:
@@ -2058,7 +808,36 @@ FIN"""
                     
                     if pasos:
                         # Tabla de traza
-                        st.markdown("#### 📋 Tabla de Ejecución")
+                        st.markdown("#### 📋 Tabla de Ejecución (Tiempos Reales)")
+                        
+                        # Leyenda explicativa de tiempos
+                        with st.expander("ℹ️ ¿Cómo se miden los tiempos?", expanded=False):
+                            st.markdown("""
+                            **Los tiempos mostrados son mediciones REALES** de trabajo computacional proporcional a cada tipo de operación:
+                            
+                            | Columna | Descripción |
+                            |---------|-------------|
+                            | **T.Paso (μs)** | Tiempo real de trabajo proporcional al tipo de operación |
+                            | **T.Acum (μs)** | Tiempo acumulado desde el inicio hasta este paso |
+                            
+                            **Costos teóricos base por tipo:**
+                            | Tipo | Costo Base | Descripción |
+                            |------|------------|-------------|
+                            | DECLARACION | 1 μs | Declarar algoritmos y variables |
+                            | ASIGNACION | 2 μs | Asignar valores |
+                            | CONDICIONAL | 3 μs | Evaluar condiciones IF/ELSE |
+                            | ESTRUCTURA | 4 μs | Operaciones de cola/pila |
+                            | CICLO | 5 μs | Iniciar/evaluar bucles |
+                            | LLAMADA | 15 μs | Llamadas recursivas (push stack) |
+                            | RETORNO | 2 μs | Retornar valores (pop stack) |
+                            
+                            **Unidades:**
+                            - **1 μs** (microsegundo) = 0.000001 segundos
+                            - **1 ms** (milisegundo) = 1000 μs
+                            
+                            > ⚡ Los tiempos reales son proporcionales al costo teórico, permitiendo comparar 
+                            > el costo relativo entre tipos de operaciones de forma visual.
+                            """)
                         
                         # Selector de cantidad de pasos a visualizar
                         limite_default = 15
@@ -2077,12 +856,15 @@ FIN"""
                         rows_html = ""
                         for i, p in enumerate(pasos[:limite]):
                             vs = ", ".join([f"{k}={v}" for k, v in p.variables.items()]) if p.variables else "—"
+                            tiempo_paso = getattr(p, 'tiempo_paso', 0.0)
                             rows_html += f'''<tr>
                                 <td class="c-paso">{p.paso}</td>
                                 <td class="c-linea">L{p.linea}</td>
-                                <td class="c-op">{p.operacion[:50]}</td>
-                                <td class="c-vars">{vs[:60]}</td>
-                                <td class="c-costo">{p.costo_acumulado:.2f}μs</td>
+                                <td class="c-tipo" style="font-size:10px; color:#888;">{p.tipo}</td>
+                                <td class="c-op">{p.operacion[:45]}</td>
+                                <td class="c-vars">{vs[:50]}</td>
+                                <td class="c-costo">{tiempo_paso:.2f}</td>
+                                <td class="c-costo">{p.costo_acumulado:.2f}</td>
                             </tr>'''
                         
                         st.markdown(f'''
@@ -2091,9 +873,11 @@ FIN"""
                             <thead><tr>
                                 <th>Paso</th>
                                 <th>Línea</th>
+                                <th>Tipo</th>
                                 <th>Operación</th>
                                 <th>Variables</th>
-                                <th>Costo</th>
+                                <th>T.Paso (μs)</th>
+                                <th>T.Acum (μs)</th>
                             </tr></thead>
                             <tbody>{rows_html}</tbody>
                         </table>
@@ -2105,16 +889,88 @@ FIN"""
                         elif limite == len(pasos) and len(pasos) > limite_default:
                             st.success(f"✅ Mostrando todos los {len(pasos)} pasos")
                         
-                        # Resumen de métricas
-                        st.markdown("#### 📊 Resumen de Ejecución")
+                        # Desglose detallado de tiempos
+                        st.markdown("#### ⏱️ Desglose de Tiempos Reales")
+                        
+                        tiempo_total = pasos[-1].costo_acumulado if pasos else 0
+                        tiempo_promedio = tiempo_total / len(pasos) if pasos else 0
+                        tiempo_max = max((getattr(p, 'tiempo_paso', 0) for p in pasos), default=0)
+                        tiempo_min = min((getattr(p, 'tiempo_paso', 0) for p in pasos if getattr(p, 'tiempo_paso', 0) > 0), default=0)
+                        
+                        # Métricas principales
+                        col1, col2, col3, col4 = st.columns(4)
+                        with col1:
+                            st.metric("⏱️ Tiempo Total", f"{tiempo_total:.2f} μs", 
+                                     delta=f"{tiempo_total/1000:.3f} ms" if tiempo_total >= 1000 else None)
+                        with col2:
+                            st.metric("📊 Promedio/Paso", f"{tiempo_promedio:.2f} μs")
+                        with col3:
+                            st.metric("🔺 Paso Más Lento", f"{tiempo_max:.2f} μs")
+                        with col4:
+                            st.metric("🔻 Paso Más Rápido", f"{tiempo_min:.2f} μs")
+                        
+                        # Desglose por tipo de operación
+                        st.markdown("##### 📈 Tiempo por Tipo de Operación")
+                        
+                        # Agrupar tiempos por tipo
+                        tiempos_por_tipo = {}
+                        conteo_por_tipo = {}
+                        for p in pasos:
+                            tipo = getattr(p, 'tipo', 'OTRO')
+                            tiempo = getattr(p, 'tiempo_paso', 0)
+                            tiempos_por_tipo[tipo] = tiempos_por_tipo.get(tipo, 0) + tiempo
+                            conteo_por_tipo[tipo] = conteo_por_tipo.get(tipo, 0) + 1
+                        
+                        # Crear tabla de desglose
+                        if tiempos_por_tipo:
+                            desglose_html = "<table style='width:100%; font-size:13px; border-collapse:collapse;'>"
+                            desglose_html += "<tr style='background:#1e1e2e; color:white;'><th style='padding:8px; text-align:left;'>Tipo</th><th style='padding:8px;'>Cantidad</th><th style='padding:8px;'>Tiempo Total</th><th style='padding:8px;'>% del Total</th><th style='padding:8px;'>Promedio</th></tr>"
+                            
+                            # Colores por tipo
+                            colores_tipo = {
+                                "CICLO": "#3b82f6",
+                                "CONDICIONAL": "#f59e0b", 
+                                "LLAMADA": "#ef4444",
+                                "RETORNO": "#10b981",
+                                "ASIGNACION": "#8b5cf6",
+                                "DECLARACION": "#06b6d4",
+                                "OPERACION": "#6b7280",
+                                "ESTRUCTURA": "#ec4899",
+                                "FIN_CICLO": "#64748b"
+                            }
+                            
+                            for tipo, tiempo in sorted(tiempos_por_tipo.items(), key=lambda x: -x[1]):
+                                conteo = conteo_por_tipo[tipo]
+                                porcentaje = (tiempo / tiempo_total * 100) if tiempo_total > 0 else 0
+                                promedio = tiempo / conteo if conteo > 0 else 0
+                                color = colores_tipo.get(tipo, "#888")
+                                
+                                # Barra de progreso visual
+                                barra_width = min(porcentaje, 100)
+                                barra = f"<div style='background:linear-gradient(90deg, {color} {barra_width}%, #333 {barra_width}%); height:8px; border-radius:4px; margin-top:4px;'></div>"
+                                
+                                desglose_html += f"""<tr style='border-bottom:1px solid #333;'>
+                                    <td style='padding:8px;'><span style='color:{color}; font-weight:bold;'>●</span> {tipo}</td>
+                                    <td style='padding:8px; text-align:center;'>{conteo}</td>
+                                    <td style='padding:8px; text-align:right;'>{tiempo:.2f} μs</td>
+                                    <td style='padding:8px; text-align:center;'>{porcentaje:.1f}%{barra}</td>
+                                    <td style='padding:8px; text-align:right;'>{promedio:.2f} μs</td>
+                                </tr>"""
+                            
+                            desglose_html += "</table>"
+                            st.markdown(desglose_html, unsafe_allow_html=True)
+                        
+                        # Resumen final
+                        st.markdown("##### 📋 Resumen")
                         mc1, mc2, mc3 = st.columns(3)
                         with mc1:
                             st.metric("Total Pasos", len(pasos))
                         with mc2:
-                            st.metric("Costo Total", f"{pasos[-1].costo_acumulado:.2f}μs" if pasos else "0μs")
-                        with mc3:
                             ops_count = len(set(p.operacion for p in pasos))
                             st.metric("Ops Únicas", ops_count)
+                        with mc3:
+                            tipos_count = len(tiempos_por_tipo)
+                            st.metric("Tipos de Op.", tipos_count)
 
                         if "LLAMAR" in pseudo.upper():
                             st.markdown("#### 📚 Pila de Llamadas")
@@ -2880,6 +1736,168 @@ FIN"""
                 st.info("👆 Activa la traza en la barra lateral.")
         
         with tabs[2]:
+            # ===== EJECUCIÓN REAL DE ALGORITMOS =====
+            st.markdown("### ⏱️ Ejecución Real de Algoritmos")
+            st.markdown("""
+            <div style="background:#1a1a2e;border:1px solid #16213e;padding:1rem;border-radius:10px;margin-bottom:1rem;">
+                <p style="color:#e94560;font-weight:bold;margin:0;">⚡ TIEMPOS REALES</p>
+                <p style="color:#a0a0a0;font-size:0.85rem;margin:0.5rem 0 0 0;">
+                    Esta sección ejecuta algoritmos <b>realmente en Python</b> y mide tiempos verdaderos.
+                    Fibonacci(35) toma ~10 segundos reales, Fibonacci(40) ~1 minuto.
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            # Selector de algoritmo
+            algo_real = st.selectbox(
+                "Selecciona algoritmo a ejecutar:",
+                ["fibonacci", "quicksort", "burbuja", "busqueda_lineal"],
+                format_func=lambda x: {
+                    "fibonacci": "🔢 Fibonacci Recursivo - O(2^n)",
+                    "quicksort": "⚡ QuickSort - O(n log n)", 
+                    "burbuja": "🔵 Ordenamiento Burbuja - O(n²)",
+                    "busqueda_lineal": "🔍 Búsqueda Lineal - O(n)"
+                }.get(x, x),
+                key="algo_real_select"
+            )
+            
+            # Parámetros según algoritmo
+            col_param1, col_param2 = st.columns(2)
+            
+            if algo_real == "fibonacci":
+                with col_param1:
+                    n_fib = st.slider("Valor de n:", 5, 40, 25, 
+                                      help="⚠️ n>35 puede tomar más de 10 segundos")
+                with col_param2:
+                    st.markdown("""
+                    **Tiempos estimados:**
+                    - n=20: ~0.1s
+                    - n=30: ~7s  
+                    - n=35: ~30s
+                    - n=40: ~5min
+                    """)
+                params_real = {"n": n_fib}
+                
+            elif algo_real in ["quicksort", "burbuja"]:
+                with col_param1:
+                    n_arr = st.slider("Tamaño del arreglo:", 10, 5000, 100,
+                                      help="Burbuja es O(n²), usa valores pequeños")
+                with col_param2:
+                    orden = st.selectbox("Orden inicial:", 
+                                         ["aleatorio", "ordenado", "inverso"])
+                import random
+                if orden == "aleatorio":
+                    arr = list(range(n_arr))
+                    random.shuffle(arr)
+                elif orden == "ordenado":
+                    arr = list(range(n_arr))
+                else:
+                    arr = list(range(n_arr, 0, -1))
+                params_real = {"arr": arr}
+                
+            else:  # busqueda_lineal
+                with col_param1:
+                    n_busq = st.slider("Tamaño del arreglo:", 100, 1000000, 10000)
+                with col_param2:
+                    objetivo = st.number_input("Buscar valor:", 0, n_busq, n_busq // 2)
+                params_real = {"arr": list(range(n_busq)), "objetivo": objetivo}
+            
+            # Botón de ejecución
+            if st.button("🚀 Ejecutar Algoritmo Real", type="primary", key="btn_exec_real"):
+                executor = RealAlgorithmExecutor()
+                
+                with st.spinner(f"⏳ Ejecutando {algo_real}... (puede tomar varios segundos)"):
+                    import time as time_mod
+                    inicio_real = time_mod.time()
+                    
+                    try:
+                        if algo_real == "fibonacci":
+                            resultado = executor.ejecutar_fibonacci_recursivo(params_real["n"])
+                        elif algo_real == "quicksort":
+                            resultado = executor.ejecutar_quicksort(params_real["arr"])
+                        elif algo_real == "burbuja":
+                            resultado = executor.ejecutar_burbuja(params_real["arr"])
+                        else:
+                            resultado = executor.ejecutar_busqueda_lineal(
+                                params_real["arr"], params_real["objetivo"]
+                            )
+                        
+                        fin_real = time_mod.time()
+                        tiempo_ejecucion = fin_real - inicio_real
+                        
+                        # Mostrar resultados
+                        st.success(f"✅ Ejecución completada en **{tiempo_ejecucion:.3f} segundos**")
+                        
+                        # Métricas principales
+                        col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+                        with col_m1:
+                            st.metric("⏱️ Tiempo Real", f"{resultado['tiempo_total_s']:.3f} s")
+                        with col_m2:
+                            st.metric("📊 Milisegundos", f"{resultado['tiempo_total_ms']:.2f} ms")
+                        with col_m3:
+                            st.metric("📈 Pasos", f"{resultado['num_pasos']:,}")
+                        with col_m4:
+                            st.metric("🎯 Complejidad", resultado['complejidad'])
+                        
+                        # Resultado del algoritmo
+                        if algo_real == "fibonacci":
+                            st.info(f"🔢 **Resultado:** fib({params_real['n']}) = **{resultado['resultado']:,}**")
+                        elif algo_real == "busqueda_lineal":
+                            if resultado['resultado'] >= 0:
+                                st.info(f"🔍 **Encontrado en posición:** {resultado['resultado']}")
+                            else:
+                                st.warning("❌ Elemento no encontrado")
+                        else:
+                            st.info(f"✅ Arreglo ordenado correctamente")
+                        
+                        # Tabla de pasos (limitada)
+                        if resultado['pasos']:
+                            with st.expander(f"📋 Ver primeros pasos ({min(50, len(resultado['pasos']))} de {len(resultado['pasos'])})", expanded=False):
+                                pasos_html = "<table style='width:100%;font-size:0.8rem;'>"
+                                pasos_html += "<tr><th>#</th><th>Operación</th><th>Tipo</th><th>Tiempo</th><th>Acum.</th></tr>"
+                                for p in resultado['pasos'][:50]:
+                                    pasos_html += f"<tr><td>{p.paso}</td><td>{p.operacion}</td><td>{p.tipo}</td><td>{p.tiempo_paso:.2f}μs</td><td>{p.tiempo_acumulado:.2f}μs</td></tr>"
+                                pasos_html += "</table>"
+                                st.markdown(pasos_html, unsafe_allow_html=True)
+                        
+                        # Desglose por tipo
+                        tipos_count = {}
+                        for p in resultado['pasos']:
+                            if p.tipo not in tipos_count:
+                                tipos_count[p.tipo] = {"count": 0, "tiempo": 0.0}
+                            tipos_count[p.tipo]["count"] += 1
+                            tipos_count[p.tipo]["tiempo"] += p.tiempo_paso
+                        
+                        if tipos_count:
+                            st.markdown("#### 📊 Desglose por Tipo de Operación")
+                            for tipo, data in sorted(tipos_count.items(), key=lambda x: x[1]["tiempo"], reverse=True):
+                                pct = (data["tiempo"] / resultado['tiempo_total_us']) * 100 if resultado['tiempo_total_us'] > 0 else 0
+                                st.markdown(f"**{tipo}**: {data['count']} ops | {data['tiempo']:.2f} μs | {pct:.1f}%")
+                        
+                    except Exception as e:
+                        st.error(f"❌ Error en ejecución: {e}")
+            
+            # Información adicional
+            with st.expander("ℹ️ Sobre la ejecución real"):
+                st.markdown("""
+                **¿Qué hace esta sección?**
+                
+                A diferencia de la traza simulada, aquí se **ejecuta el algoritmo realmente en Python** 
+                y se miden los tiempos con `time.perf_counter()`.
+                
+                **Algoritmos disponibles:**
+                
+                | Algoritmo | Complejidad | Tiempo para ver diferencias |
+                |-----------|-------------|----------------------------|
+                | Fibonacci Recursivo | O(2^n) | n=30-40 (segundos a minutos) |
+                | QuickSort | O(n log n) | n=10000+ (milisegundos) |
+                | Burbuja | O(n²) | n=1000+ (segundos) |
+                | Búsqueda Lineal | O(n) | n=1000000 (milisegundos) |
+                
+                **Nota:** Los tiempos varían según tu CPU y carga del sistema.
+                """)
+        
+        with tabs[3]:
             # ===== VISUALIZACIÓN DE ÁRBOLES DE RECURSIÓN =====
             st.markdown("### 🌳 Árbol de Recursión")
             
@@ -3288,7 +2306,7 @@ FIN"""
                     💡 Usa el selector de ejemplos en la barra lateral.
                 """)
         
-        with tabs[3]:
+        with tabs[4]:
             if mostrar_diagramas:
                 try:
                     c1, c2 = st.columns(2)
@@ -3324,23 +2342,28 @@ FIN"""
             else:
                 st.info("👆 Activa diagramas en la barra lateral.")
         
-        with tabs[4]:
-            if validar_llm and llm_model == "✨ Google Gemini" and llm_api_key:
-                try:
-                    gemini = GeminiClient(llm_api_key)
-                    analyzer = ComplexityAnalyzer()
-                    comp = analyzer.analyze(pseudo)
-                    
-                    with st.spinner("🤖 Consultando Gemini..."):
-                        result = gemini.validate_analysis(pseudo, comp)
-                    st.markdown(result)
-                except Exception as e:
-                    st.warning(f"Error: {e}")
-            else:
-                st.info("👆 Configura Gemini y activa validación IA.")
-        
+        # ===== TAB 5: IA & CHAT (fusionado) =====
         with tabs[5]:
-            st.markdown("### 💬 Chat con Gemini IA")
+            st.markdown("### 🤖 Asistente IA & Chat")
+            
+            # Sección de validación automática
+            if validar_llm and llm_model == "✨ Google Gemini" and llm_api_key:
+                with st.expander("🔍 Validación Automática del Análisis", expanded=True):
+                    try:
+                        gemini = GeminiClient(llm_api_key)
+                        analyzer = ComplexityAnalyzer()
+                        comp = analyzer.analyze(pseudo)
+                        
+                        with st.spinner("🤖 Consultando Gemini..."):
+                            result = gemini.validate_analysis(pseudo, comp)
+                        st.markdown(result)
+                    except Exception as e:
+                        st.warning(f"Error: {e}")
+            
+            st.markdown("---")
+            
+            # Sección de chat
+            st.markdown("#### 💬 Chat Interactivo")
             st.caption("Pregunta sobre algoritmos, complejidad, o pide explicaciones del código analizado.")
             
             if llm_model == "✨ Google Gemini" and llm_api_key:

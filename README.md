@@ -7,12 +7,13 @@
 ![Gemini](https://img.shields.io/badge/Google_Gemini-API-green?logo=google&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-10%2F10_Passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+![Code Style](https://img.shields.io/badge/Code_Style-PEP8-blue)
 
 **Universidad de Caldas** · Ingeniería de Sistemas y Computación  
 **Asignatura:** Análisis y Diseño de Algoritmos  
-**Versión:** 2.5 · Noviembre 2025
+**Versión:** 3.0 · Diciembre 2025
 
-[🚀 Demo Rápida](#-demostración-rápida) · [📦 Instalación](#-instalación-paso-a-paso) · [📖 Documentación](#-cómo-funciona-el-análisis) · [🧪 Tests](#-ejecutar-tests)
+[🚀 Demo Rápida](#-demostración-rápida) · [📦 Instalación](#-instalación-paso-a-paso) · [📖 Documentación](#-cómo-funciona-el-análisis) · [🧪 Tests](#-ejecutar-tests) · [✅ Buenas Prácticas](#-buenas-prácticas-de-programación)
 
 </div>
 
@@ -26,32 +27,34 @@
 
 Calcular la complejidad de un algoritmo manualmente requiere experiencia y es propenso a errores. Esta herramienta:
 
+- ✅ **Automatiza el análisis** de complejidad temporal y espacial
+- ✅ **Explica paso a paso** el razonamiento matemático
+- ✅ **Visualiza** árboles de recursión y diagramas de flujo
+- ✅ **Mide tiempos reales** de ejecución en microsegundos (μs)
+- ✅ **Valida** resultados con IA (opcional, usando Google Gemini)
+- ✅ **Educa** mostrando las técnicas aplicadas (Teorema Maestro, conteo, etc.)
 
 ---
 
-## 🎯 Objetivo del Sistema
-### 🌳 Árboles de Recursión
- QuickSort: visualización balanceada por `n` o basada en tu arreglo, con selector de pivote.
- Merge Sort:
-         - Modo: `Balanceado (n)` o `Desde arreglo` (muestra valores en hojas).
-     - N-Reinas:
-         - Control de `Máx. nodos` (20–200) para limitar la visualización.
-     - Mochila 0/1:
-         - Modo: `Automático (n items)` o `Desde items` (formato `peso:valor, ...`) y capacidad.
-4) Opciones por algoritmo:
-     - QuickSort:
-         - Modo: `Balanceado (n)` o `Desde arreglo` (usa el campo "Arreglo" de la pestaña Traza).
-         - Pivote: `Último` (por defecto), `Primero`, `Mediana de tres`.
-     - Merge Sort:
-         - Modo: `Balanceado (n)` o `Desde arreglo` (muestra valores en hojas).
-     - N-Reinas:
-         - Control de `Máx. nodos` (20–200) para limitar la visualización.
-     - Mochila 0/1:
-         - Modo: `Automático (n items)` o `Desde items` (formato `peso:valor, ...`) y capacidad.
-1) Selecciona el algoritmo cargando un ejemplo o pegando tu pseudocódigo.
-2) Ajusta el tamaño `n` con el slider.
-3) Activa/Desactiva podas (memo o conflictos) según aplique.
-2. **Detección de Patrones**: Compara contra **25+ templates** de algoritmos conocidos (QuickSort, Fibonacci, BFS, Mochila, etc.) usando coincidencia de tokens y estructura.
+## 🎯 Características Principales
+
+### 📊 Análisis de Complejidad
+- Calcula **O (cota superior)**, **Θ (cota ajustada)** y **Ω (cota inferior)**
+- Genera relaciones de recurrencia automáticamente: `T(n) = 2T(n/2) + O(n)`
+- Aplica 6 técnicas de análisis: Teorema Maestro, Sustitución, Árbol de Recursión, Conteo, DP, Grafos
+
+### 🌳 Árboles de Recursión Interactivos
+- **QuickSort**: Visualización con selector de pivote (último, primero, mediana de tres)
+- **Merge Sort**: Modo balanceado o desde arreglo personalizado
+- **N-Reinas**: Control de nodos máximos (20–200) con podas visuales
+- **Mochila 0/1**: Modo automático o desde items personalizados
+- **Fibonacci**: Con/sin memoización para ver podas
+
+### 📈 Pipeline de Análisis
+El sistema procesa el pseudocódigo en 4 pasos:
+
+1. **Parsing**: Tokeniza y normaliza el pseudocódigo de entrada
+2. **Detección de Patrones**: Compara contra **40+ templates** de algoritmos conocidos
 
 3. **Análisis Matemático**: Aplica la técnica más apropiada:
    - **Teorema Maestro** para recurrencias tipo T(n) = aT(n/b) + f(n)
@@ -312,16 +315,21 @@ streamlit run webapp/app.py
 # Abre automáticamente: http://localhost:8501
 ```
 
-**Pestañas disponibles:**
+**Pestañas disponibles (6 tabs optimizadas):**
 
 | Pestaña | Función |
 |---------|---------|
-| 📊 **Análisis** | Resultado principal con O, Ω, Θ |
-| 🔄 **Traza** | Ejecución paso a paso del algoritmo |
-| 🌳 **Árboles** | Visualización de recursión con podas |
-| 📐 **Diagramas** | Código DOT para Graphviz |
-| 🤖 **IA** | Validación automática con Gemini |
-| 💬 **Chat** | Chat interactivo con Gemini sobre el algoritmo |
+| 🎯 **Patrón** | Patrón algorítmico detectado (Divide y Vencerás, DP, etc.) |
+| 📍 **Traza** | Ejecución paso a paso con tiempos reales en μs |
+| ⏱️ **Benchmark** | Ejecución real de Python con tiempos por n |
+| 🌳 **Árboles** | Visualización interactiva de recursión con podas |
+| 🔀 **Diagramas** | Diagramas de flujo y árboles en código DOT |
+| 🤖 **IA & Chat** | Validación con Gemini + chat interactivo integrado |
+
+**Barra lateral reorganizada (UX mejorada):**
+- 📚 **Ejemplos al inicio** - Acceso rápido a 40+ algoritmos por tema
+- ⚙️ **Configuración colapsable** - IA, visualización en expanders
+- 🎨 **Botón Analizar destacado** - Color primario, visible
 
 El chat incluye:
 - 🤖 Asistente especializado en algoritmos (contexto del código analizado)
@@ -331,7 +339,7 @@ El chat incluye:
 
 ### Biblioteca de Ejemplos
 
-La barra lateral incluye **30+ algoritmos** organizados por tema de clase:
+La barra lateral incluye **40+ algoritmos** organizados por tema de clase:
 
 ```
 📚 Temas de Clase
@@ -440,39 +448,105 @@ tests/test_algorithms.py::test_recursion_detects_quasilinear PASSED
 
 ---
 
+## ✅ Buenas Practicas de Programacion
+
+Este proyecto implementa las siguientes buenas practicas de desarrollo de software:
+
+### 🏗️ Arquitectura y Diseno
+
+| Practica | Implementacion |
+|----------|---------------|
+| **Separacion de Responsabilidades (SoC)** | Modulos separados: `parser.py`, `complexity.py`, `validator.py`, `tracer.py` |
+| **Principio de Responsabilidad Unica (SRP)** | Cada clase tiene una unica funcion (ej: `ExecutionTracer` solo traza ejecucion) |
+| **Modularizacion** | Componentes reutilizables en `webapp/components/` (styles, charts, algorithms) |
+| **Bajo Acoplamiento** | Los modulos pueden usarse independientemente |
+
+### 📝 Calidad de Codigo
+
+| Practica | Implementacion |
+|----------|---------------|
+| **Type Hints (PEP 484)** | Tipado estatico en funciones: `def analyze(self, pseudocode: str) -> Dict[str, Any]` |
+| **Docstrings (PEP 257)** | Documentacion en todos los modulos, clases y funciones publicas |
+| **Dataclasses (PEP 557)** | Uso de `@dataclass` para estructuras: `ExecutionStep`, `ComplexityResult` |
+| **Constantes Nombradas** | Diccionarios de configuracion: `COLORS`, `COMPLEXITY_STYLES` |
+| **Nombres Descriptivos** | Variables y funciones con nombres claros en espanol/ingles |
+
+### 🧪 Testing y Calidad
+
+| Practica | Implementacion |
+|----------|---------------|
+| **Tests Unitarios** | 10 tests automatizados con `pytest` (100% passing) |
+| **Cobertura de Codigo** | Configurado con `pytest-cov` sobre `src/` |
+| **Manejo de Errores** | Try/except con mensajes descriptivos y tolerancia a fallos |
+| **Validacion de Entrada** | Verificacion de pseudocodigo vacio o invalido |
+
+### 🔒 Seguridad y Configuracion
+
+| Practica | Implementacion |
+|----------|---------------|
+| **Variables de Entorno** | API keys en `.env` (no versionado) con `python-dotenv` |
+| **Gitignore Completo** | Excluye `.env`, `__pycache__/`, `.pytest_cache/`, `.coverage` |
+| **Dependencias Fijadas** | `requirements.txt` con versiones minimas especificadas |
+
+### 📊 Medicion y Rendimiento
+
+| Practica | Implementacion |
+|----------|---------------|
+| **Tiempos Reales** | Uso de `time.perf_counter()` para medicion precisa en microsegundos |
+| **Lazy Loading** | Imports dinamicos para modulos opcionales (Google Gemini) |
+| **Memoizacion** | Cache en arboles de recursion (Fibonacci con/sin memo) |
+
+### 🎯 Principios SOLID Aplicados
+
+- **S - Single Responsibility**: Cada modulo tiene una unica responsabilidad
+- **O - Open/Closed**: Extensible mediante templates sin modificar codigo base
+- **L - Liskov Substitution**: Interfaces consistentes entre componentes
+- **I - Interface Segregation**: Modulos pequenos y enfocados
+- **D - Dependency Inversion**: Inyeccion de configuracion via parametros
+
+---
+
 ## 📁 Estructura del Proyecto
 
 ```text
 AnalizadorComplejidades/
-├── 📂 src/                      # Código fuente principal
+├── 📂 src/                      # Código fuente principal (lógica de negocio)
 │   ├── __init__.py
-│   ├── parser.py               # Parser de pseudocódigo
-│   ├── complexity.py           # Motor de análisis de complejidad
-│   ├── validator.py            # Validación con Gemini
+│   ├── parser.py               # Parser de pseudocódigo (PEP 484 tipado)
+│   ├── complexity.py           # Motor de análisis (~900 líneas, dataclasses)
+│   ├── validator.py            # Validación de patrones (40+ templates)
 │   └── 📂 utils/
-│       ├── diagram.py          # Generación de árboles y diagramas
-│       ├── tracer.py           # Traza de ejecución
+│       ├── diagram.py          # Generación de árboles (Graphviz)
+│       ├── tracer.py           # Traza con tiempos reales (time.perf_counter)
 │       └── text.py             # Utilidades de texto
 │
-├── 📂 webapp/                   # Aplicación Streamlit
-│   └── app.py                  # Interfaz web principal
+├── 📂 webapp/                   # Aplicación Streamlit (capa presentación)
+│   ├── app.py                  # Interfaz web principal (~2500 líneas, UX optimizada)
+│   └── 📂 components/          # Componentes modulares reutilizables
+│       ├── styles.py           # Constantes de estilos
+│       ├── charts.py           # Gráficos Plotly
+│       ├── algorithms.py       # Detección de algoritmos
+│       ├── advanced_tracing.py # Seguimiento paso a paso
+│       └── gemini_client.py    # Cliente API Gemini
 │
-├── 📂 tests/                    # Tests unitarios
-│   ├── test_algorithms.py      # Tests del analizador
-│   └── 📂 ejemplos/            # 30+ archivos de ejemplo
+├── 📂 tests/                    # Tests unitarios (pytest)
+│   ├── test_algorithms.py      # 10 tests del pipeline (100% passing)
+│   └── 📂 ejemplos/            # 40+ archivos de ejemplo
+│       ├── quicksort.txt
 │       ├── merge_sort.txt
-│       ├── n_reinas.txt
-│       ├── fibonacci_dp.txt
+│       ├── dijkstra.txt
 │       └── ...
 │
-├── 📂 docs/                     # Documentación
+├── 📂 docs/                     # Documentación técnica
 │   ├── informe_tecnico.md
-│   ├── gramática.md
-│   └── 📂 diagramas/
+│   ├── manual_usuario.md
+│   ├── manual_tecnico.md
+│   └── gramática.md
 │
-├── requirements.txt            # Dependencias Python
-├── README.md                   # Este archivo
-└── .gitignore
+├── requirements.txt            # Dependencias (versiones fijadas)
+├── README.md                   # Documentación principal
+├── .env                        # Variables de entorno (NO versionado)
+└── .gitignore                  # Exclusiones de Git
 ```
 
 ---
@@ -562,8 +636,10 @@ Este proyecto fue desarrollado como **proyecto final** de la asignatura **Análi
 
 ## 👥 Créditos
 
-**Desarrollado por:** Jorge García  
-**Profesor:** [Nombre del Profesor]  
+**Desarrollado por:** Jorge García - Camilo Botero.
+
+**Profesor:** Luz 
+
 **Universidad de Caldas** - Ingeniería de Sistemas y Computación  
 **2025-2**
 

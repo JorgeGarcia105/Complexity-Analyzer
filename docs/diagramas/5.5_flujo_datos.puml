@@ -1,0 +1,69 @@
+@startuml Flujo de Datos y Logica Interna
+
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Arial
+skinparam activityBackgroundColor #FFFFFF
+skinparam activityBorderColor #333333
+
+title 5.5 Flujo de Datos y Logica Interna
+
+start
+
+:ENTRADA: Pseudocodigo/Texto;
+
+partition "1. PARSER" #E3F2FD {
+    :Tokenizacion del texto;
+    :Normalizacion (mayusculas, tildes);
+    :Extraccion de estructuras;
+    note right: Salida: AST simplificado
+}
+
+partition "2. VALIDATOR" #E8F5E9 {
+    :Comparacion contra templates;
+    :Score de coincidencia (0-1);
+    :Deteccion de tipo de algoritmo;
+    note right: Salida: PatternMatch o None
+}
+
+partition "3. COMPLEXITY ANALYZER" #FFF3E0 {
+    :Seleccion de tecnica apropiada;
+    :Aplicacion de analisis;
+    :Calculo de recurrencia;
+    note right
+      Salida:
+      - O, Omega, Theta
+      - Tecnica usada
+      - Justificacion
+    end note
+}
+
+fork
+    partition "TRACER" #F3E5F5 {
+        :Simular ejecucion;
+        :Generar traza paso a paso;
+    }
+fork again
+    partition "DIAGRAM" #FCE4EC {
+        :Generar arbol de recursion;
+        :Crear visualizacion SVG;
+    }
+fork again
+    partition "LLM (Opcional)" #FFECB3 {
+        :Validar con Gemini;
+        :Segunda opinion;
+    }
+end fork
+
+:RESULTADO FINAL;
+
+note right
+  **Complejidad:** O(n log n)
+  **Tecnica:** Teorema Maestro
+  **Recurrencia:** T(n) = 2T(n/2) + n
+  **Validacion LLM:** Coincide
+  **Visualizaciones:** Arbol, Grafica
+end note
+
+stop
+
+@enduml

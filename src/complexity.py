@@ -46,6 +46,20 @@ class ComplexityResult:
     espacio: str = ""
     
     def to_dict(self) -> Dict[str, Any]:
+        # =====================================================
+        # OPD: Conteo total de Operaciones Básicas Detectadas
+        # Autor: Jorge Iván García Torres
+        # Fecha: Diciembre 2025
+        # Descripción: Suma todas las operaciones básicas 
+        # identificadas en la tabla de costos del pseudocódigo
+        # =====================================================
+        total_opd = sum(c.costo_operaciones for c in self.tabla_costos)
+        
+        # Desglose de operaciones por tipo
+        opd_por_tipo = {}
+        for c in self.tabla_costos:
+            opd_por_tipo[c.tipo] = opd_por_tipo.get(c.tipo, 0) + c.costo_operaciones
+        
         return {
             "O": self.big_o,
             "Theta": self.theta,
@@ -58,6 +72,9 @@ class ComplexityResult:
             "Caso_Promedio": self.caso_promedio or self.theta,
             "Caso_Peor": self.caso_peor or self.big_o,
             "Complejidad_Espacial": self.espacio or "O(1)",
+            # Campo OPD agregado - Jorge García
+            "OPD": total_opd,
+            "OPD_Desglose": opd_por_tipo,
             "Tabla_Costos": [
                 {
                     "linea": c.linea,
@@ -110,16 +127,32 @@ class ComplexityAnalyzer:
         return estimacion.to_dict()
     
     def _generar_tabla_costos(self, lineas: List[str]) -> List[InstructionCost]:
-        """Genera tabla de costos por cada instrucción."""
+        """
+        Genera tabla de costos por cada instrucción.
+        
+        Soporta sintaxis Pascal obligatoria del proyecto:
+        - FOR variableContadora ← valorInicial TO limite DO
+        - WHILE (condicion) DO
+        - REPEAT ... UNTIL (condicion)
+        - IF (condicion) THEN ... ELSE
+        - BEGIN / END para bloques
+        - ► para comentarios
+        - ← para asignaciones
+        """
         tabla = []
         for idx, linea in enumerate(lineas, 1):
             linea_limpia = linea.strip()
-            if not linea_limpia or linea_limpia.startswith('//'):
+            # Ignorar líneas vacías y comentarios (// o ►)
+            if not linea_limpia or linea_limpia.startswith('//') or linea_limpia.startswith('►'):
                 continue
             
             codigo_upper = linea_limpia.upper()
             
-            if any(kw in codigo_upper for kw in ["PARA", "MIENTRAS"]):
+            # =====================================================
+            # CICLOS - Sintaxis Pascal: FOR, WHILE, REPEAT
+            # También soporta sintaxis español: PARA, MIENTRAS
+            # =====================================================
+            if any(kw in codigo_upper for kw in ["FOR ", "WHILE ", "WHILE(", "PARA ", "MIENTRAS ", "MIENTRAS("]):
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
@@ -128,25 +161,73 @@ class ComplexityAnalyzer:
                     costo_microsegundos=0.5,
                     explicacion="Control de iteración (comparación + incremento)"
                 ))
-            elif "LLAMAR" in codigo_upper or (re.search(r'\w+\s*\(', linea_limpia) and "ALGORITMO" not in codigo_upper):
+            elif codigo_upper.startswith("REPEAT") or codigo_upper.startswith("REPETIR"):
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
-                    tipo="RECURSION",
+                    tipo="CICLO",
                     costo_operaciones=1,
-                    costo_microsegundos=2.0,
-                    explicacion="Llamada recursiva (push/pop stack + parámetros)"
+                    costo_microsegundos=0.5,
+                    explicacion="Ciclo REPEAT/UNTIL (do-while)"
                 ))
-            elif "SI" in codigo_upper and ("ENTONCES" in codigo_upper or ":" in linea_limpia):
+            # =====================================================
+            # CONDICIONALES - Sintaxis Pascal: IF/THEN/ELSE
+            # También soporta sintaxis español: SI/ENTONCES/SINO
+            # =====================================================
+            elif ("IF " in codigo_upper or "IF(" in codigo_upper) and "THEN" in codigo_upper:
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
                     tipo="CONDICIONAL",
                     costo_operaciones=1,
                     costo_microsegundos=0.3,
-                    explicacion="Evaluación de condición"
+                    explicacion="Evaluación de condición IF-THEN"
                 ))
-            elif "<-" in linea_limpia or "=" in linea_limpia:
+            elif "SI " in codigo_upper and ("ENTONCES" in codigo_upper or ":" in linea_limpia):
+                tabla.append(InstructionCost(
+                    linea=idx,
+                    instruccion=linea_limpia[:50],
+                    tipo="CONDICIONAL",
+                    costo_operaciones=1,
+                    costo_microsegundos=0.3,
+                    explicacion="Evaluación de condición SI-ENTONCES"
+                ))
+            # =====================================================
+            # LLAMADAS - CALL o llamadas a funciones
+            # =====================================================
+            elif "CALL " in codigo_upper or "LLAMAR" in codigo_upper:
+                tabla.append(InstructionCost(
+                    linea=idx,
+                    instruccion=linea_limpia[:50],
+                    tipo="LLAMADA",
+                    costo_operaciones=1,
+                    costo_microsegundos=2.0,
+                    explicacion="Llamada a subrutina (CALL)"
+                ))
+            elif re.search(r'\w+\s*\(', linea_limpia) and not any(kw in codigo_upper for kw in ["ALGORITMO", "IF", "WHILE", "FOR", "SI", "PARA", "MIENTRAS"]):
+                # Detectar llamadas a funciones como print(), length(), etc.
+                if any(fn in codigo_upper for fn in ["PRINT", "LENGTH", "IMPRIMIR", "ESCRIBIR", "LEER"]):
+                    tabla.append(InstructionCost(
+                        linea=idx,
+                        instruccion=linea_limpia[:50],
+                        tipo="E/S",
+                        costo_operaciones=1,
+                        costo_microsegundos=1.0,
+                        explicacion="Operación de entrada/salida"
+                    ))
+                else:
+                    tabla.append(InstructionCost(
+                        linea=idx,
+                        instruccion=linea_limpia[:50],
+                        tipo="RECURSION",
+                        costo_operaciones=1,
+                        costo_microsegundos=2.0,
+                        explicacion="Llamada recursiva (push/pop stack + parámetros)"
+                    ))
+            # =====================================================
+            # ASIGNACIONES - Símbolo ← o <-
+            # =====================================================
+            elif "←" in linea_limpia or "<-" in linea_limpia:
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
@@ -155,7 +236,10 @@ class ComplexityAnalyzer:
                     costo_microsegundos=0.2,
                     explicacion="Asignación de variable"
                 ))
-            elif "RETORNAR" in codigo_upper:
+            # =====================================================
+            # RETORNOS
+            # =====================================================
+            elif "RETURN" in codigo_upper or "RETORNAR" in codigo_upper:
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
@@ -164,7 +248,22 @@ class ComplexityAnalyzer:
                     costo_microsegundos=0.1,
                     explicacion="Retorno de función"
                 ))
-            elif any(kw in codigo_upper for kw in ["ENCOLAR", "DESENCOLAR", "APILAR", "DESAPILAR"]):
+            # =====================================================
+            # UNTIL (cierre de REPEAT)
+            # =====================================================
+            elif "UNTIL" in codigo_upper or "HASTA_QUE" in codigo_upper:
+                tabla.append(InstructionCost(
+                    linea=idx,
+                    instruccion=linea_limpia[:50],
+                    tipo="CONDICION_CICLO",
+                    costo_operaciones=1,
+                    costo_microsegundos=0.3,
+                    explicacion="Condición de salida UNTIL"
+                ))
+            # =====================================================
+            # ESTRUCTURAS DE DATOS
+            # =====================================================
+            elif any(kw in codigo_upper for kw in ["ENCOLAR", "DESENCOLAR", "APILAR", "DESAPILAR", "PUSH", "POP", "ENQUEUE", "DEQUEUE"]):
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
@@ -173,7 +272,12 @@ class ComplexityAnalyzer:
                     costo_microsegundos=0.3,
                     explicacion="Operación sobre estructura de datos"
                 ))
-            elif not any(kw in codigo_upper for kw in ["ALGORITMO", "INICIO", "FIN", "FIN_"]):
+            # =====================================================
+            # Ignorar palabras clave estructurales
+            # BEGIN, END, ALGORITMO, INICIO, FIN, ELSE, SINO
+            # =====================================================
+            elif not any(kw in codigo_upper for kw in ["ALGORITMO", "INICIO", "FIN", "FIN_", "BEGIN", "END", "ELSE", "SINO", "THEN", "DO"]):
+                # Cualquier otra línea es una operación
                 tabla.append(InstructionCost(
                     linea=idx,
                     instruccion=linea_limpia[:50],
@@ -210,28 +314,51 @@ class ComplexityAnalyzer:
         profundidad_actual = 0
         nivel_maximo = 0
         texto_completo = " ".join(lineas).upper()
+        en_bloque_begin = 0  # Contador de bloques BEGIN/END abiertos
         
         for linea in lineas:
             codigo_upper = linea.upper().strip()
             
-            # Detectar ciclos
-            if any(kw in codigo_upper for kw in ["PARA ", "MIENTRAS "]):
+            # =====================================================
+            # DETECTAR CICLOS - Sintaxis Pascal y Español
+            # FOR var ← val TO limite DO | PARA var ← val HASTA limite HACER
+            # WHILE (cond) DO | MIENTRAS (cond) HACER
+            # REPEAT | REPETIR
+            # =====================================================
+            if any(kw in codigo_upper for kw in ["FOR ", "WHILE ", "WHILE(", "PARA ", "MIENTRAS ", "MIENTRAS("]):
                 profundidad_actual += 1
                 estructura["bucles_simples"] += 1
                 nivel_maximo = max(nivel_maximo, profundidad_actual)
+            elif codigo_upper.startswith("REPEAT") or codigo_upper.startswith("REPETIR"):
+                profundidad_actual += 1
+                estructura["bucles_simples"] += 1
+                nivel_maximo = max(nivel_maximo, profundidad_actual)
+            # Detectar cierre de ciclos
             elif any(kw in codigo_upper for kw in ["FIN_PARA", "FIN_MIENTRAS", "FIN PARA", "FIN MIENTRAS"]):
                 profundidad_actual = max(0, profundidad_actual - 1)
-            elif codigo_upper == "FIN":
-                # Solo decrementar si es el cierre final (no FIN_PARA, etc.)
-                pass  # No hacer nada, los FIN_* ya se manejan arriba
+            elif "UNTIL" in codigo_upper or "HASTA_QUE" in codigo_upper:
+                # Cierre de REPEAT/UNTIL
+                profundidad_actual = max(0, profundidad_actual - 1)
             
-            # Detectar recursión
-            if "LLAMAR" in codigo_upper:
+            # Manejo de BEGIN/END para bloques
+            if codigo_upper == "BEGIN" or codigo_upper.startswith("BEGIN "):
+                en_bloque_begin += 1
+            elif codigo_upper == "END" or codigo_upper.startswith("END ") or codigo_upper.startswith("END;"):
+                if en_bloque_begin > 0:
+                    en_bloque_begin -= 1
+                elif profundidad_actual > 0:
+                    # END cierra un ciclo si no hay BEGIN abierto
+                    profundidad_actual = max(0, profundidad_actual - 1)
+            
+            # =====================================================
+            # DETECTAR RECURSIÓN - CALL o LLAMAR
+            # =====================================================
+            if "CALL " in codigo_upper or "LLAMAR" in codigo_upper:
                 estructura["tiene_recursion"] = True
                 estructura["llamadas_recursivas"] += 1
             
             # Detectar divide y conquista
-            if any(kw in codigo_upper for kw in ["DIVIDIR", "MITAD", "MEDIO", "/2", "/ 2"]):
+            if any(kw in codigo_upper for kw in ["DIVIDIR", "MITAD", "MEDIO", "/2", "/ 2", "DIV 2"]):
                 estructura["divide_conquista"] = True
             
             # Detectar programación dinámica
@@ -240,11 +367,11 @@ class ComplexityAnalyzer:
                 estructura["usa_matriz"] = True
             
             # Detectar algoritmos de grafos
-            if any(kw in codigo_upper for kw in ["COLA", "ENCOLAR", "DESENCOLAR"]):
+            if any(kw in codigo_upper for kw in ["COLA", "ENCOLAR", "DESENCOLAR", "QUEUE", "ENQUEUE", "DEQUEUE"]):
                 estructura["usa_cola"] = True
-            if any(kw in codigo_upper for kw in ["PILA", "APILAR", "DESAPILAR"]):
+            if any(kw in codigo_upper for kw in ["PILA", "APILAR", "DESAPILAR", "STACK", "PUSH", "POP"]):
                 estructura["usa_pila"] = True
-            if any(kw in codigo_upper for kw in ["GRAFO", "VECINO", "ADYACENTE", "VISITADO", "ARISTA", "VERTICE"]):
+            if any(kw in codigo_upper for kw in ["GRAFO", "VECINO", "ADYACENTE", "VISITADO", "ARISTA", "VERTICE", "GRAPH", "EDGE", "VERTEX"]):
                 estructura["algoritmo_grafos"] = True
             
             # Detectar backtracking
@@ -252,24 +379,30 @@ class ComplexityAnalyzer:
                 estructura["backtracking"] = True
             
             # Detectar greedy
-            if any(kw in codigo_upper for kw in ["SELECCIONAR", "FACTIBLE", "VORAZ"]):
+            if any(kw in codigo_upper for kw in ["SELECCIONAR", "FACTIBLE", "VORAZ", "GREEDY"]):
                 estructura["greedy"] = True
             
-            # Contar condicionales
-            if "SI" in codigo_upper and "ENTONCES" in codigo_upper:
+            # =====================================================
+            # CONTAR CONDICIONALES - IF/THEN o SI/ENTONCES
+            # =====================================================
+            if ("IF " in codigo_upper or "IF(" in codigo_upper) and "THEN" in codigo_upper:
+                estructura["condicionales"] += 1
+            elif "SI " in codigo_upper and "ENTONCES" in codigo_upper:
                 estructura["condicionales"] += 1
             
             # Detectar búsqueda binaria
             if "MEDIO" in codigo_upper and ("INICIO" in codigo_upper or "FIN" in codigo_upper):
+                estructura["tiene_busqueda_binaria"] = True
+            if "MID" in codigo_upper and ("LOW" in codigo_upper or "HIGH" in codigo_upper):
                 estructura["tiene_busqueda_binaria"] = True
         
         estructura["profundidad_maxima"] = nivel_maximo
         estructura["ciclos_anidados"] = nivel_maximo
         
         # Detectar grafos por estructura BFS/DFS
-        if estructura["usa_cola"] and "MIENTRAS" in texto_completo and any(kw in texto_completo for kw in ["VECINO", "ADYACENTE", "VISITADO", "GRAFO"]):
+        if estructura["usa_cola"] and any(kw in texto_completo for kw in ["WHILE", "MIENTRAS"]) and any(kw in texto_completo for kw in ["VECINO", "ADYACENTE", "VISITADO", "GRAFO"]):
             estructura["algoritmo_grafos"] = True
-        if estructura["usa_pila"] and "MIENTRAS" in texto_completo and any(kw in texto_completo for kw in ["VECINO", "ADYACENTE", "VISITADO", "GRAFO"]):
+        if estructura["usa_pila"] and any(kw in texto_completo for kw in ["WHILE", "MIENTRAS"]) and any(kw in texto_completo for kw in ["VECINO", "ADYACENTE", "VISITADO", "GRAFO"]):
             estructura["algoritmo_grafos"] = True
         
         # Determinar tipo de recursión

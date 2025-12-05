@@ -1,0 +1,71 @@
+@startuml Módulo Parser Detallado
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 3.1 Módulo Parser (src/parser.py)
+
+package "Parser" #E3F2FD {
+    
+    enum InputMode {
+        PSEUDOCODE
+        NATURAL_LANGUAGE
+        MIXED
+        AUTO_DETECT
+    }
+    
+    class ParserConfig <<dataclass>> {
+        + mode: InputMode
+        + normalize: bool
+        + detect_language: bool
+        + strict_syntax: bool
+    }
+    
+    class NaturalLanguageParser {
+        - config: ParserConfig
+        - keywords: Set<str>
+        - operators: Dict<str, str>
+        ==
+        **Métodos públicos**
+        ..
+        + to_pseudocode(texto: str, mode: InputMode): str
+        + get_tokens(texto: str): List<Token>
+        + validate_syntax(texto: str): Tuple<bool, List<str>>
+        ==
+        **Métodos privados**
+        ..
+        - _parece_pseudocodigo(texto: str): bool
+        - _normalizar_pseudocodigo(texto: str): str
+        - _simular_conversion(texto: str): str
+        - _extraer_estructuras(texto: str): List<str>
+        - _tokenizar(texto: str): List<Token>
+    }
+    
+    class Token <<dataclass>> {
+        + tipo: str
+        + valor: str
+        + linea: int
+        + columna: int
+    }
+    
+    NaturalLanguageParser --> ParserConfig : usa
+    NaturalLanguageParser --> Token : genera
+    NaturalLanguageParser --> InputMode : usa
+}
+
+note bottom of NaturalLanguageParser
+    **Tokens reconocidos:**
+    
+    **Palabras clave:**
+    ALGORITMO, INICIO, FIN, PARA, MIENTRAS,
+    SI, SINO, ENTONCES, HACER, FINSI, FINPARA,
+    FINMIENTRAS, LLAMAR, RETORNAR, HASTA
+    
+    **Operadores:**
+    ← (asignación)
+    =, ≠, <, >, ≤, ≥ (comparación)
+    +, -, *, /, mod (aritméticos)
+    Y, O, NO (lógicos)
+end note
+
+@enduml

@@ -1,0 +1,98 @@
+@startuml Módulo Diagram Detallado
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 3.4 Módulo Diagram (src/utils/diagram.py)
+
+package "Diagram" #FCE4EC {
+    
+    class TreeNode <<dataclass>> {
+        + id: str
+        + label: str
+        + value: Any
+        + is_pruned: bool
+        + is_solution: bool
+        + depth: int
+        + memo_hit: bool
+    }
+    
+    class TreeEdge <<dataclass>> {
+        + source: str
+        + target: str
+        + label: str
+        + style: str
+    }
+    
+    class DiagramGenerator <<static>> {
+        ==
+        **Generación de árboles**
+        ..
+        + generate_recursion_tree_visualization(
+            algorithm_type: str,
+            params: dict,
+            use_memoization: bool
+        ): dict
+        + generate_fibonacci_tree(n: int, memo: bool): Tuple<List, List>
+        + generate_mergesort_tree(arr: List): Tuple<List, List>
+        + generate_quicksort_tree(arr: List, pivot: str): Tuple<List, List>
+        + generate_nqueens_tree(n: int, max_nodes: int): Tuple<List, List>
+        + generate_knapsack_tree(items: List, capacity: int): Tuple<List, List>
+        + generate_hanoi_tree(n: int): Tuple<List, List>
+        + generate_minimax_tree(depth: int, alpha_beta: bool): Tuple<List, List>
+        ==
+        **Conversión a DOT**
+        ..
+        + tree_to_dot(nodes: List, edges: List, title: str): str
+        + pseudocode_to_flowchart_dot(code: str): str
+        + pseudocode_to_recursion_tree_dot(code: str): str
+        ==
+        **Utilidades**
+        ..
+        - _apply_pruning(nodes: List, edges: List): Tuple<List, List>
+        - _apply_memoization(nodes: List): List
+        - _calculate_layout(nodes: List): Dict
+    }
+    
+    DiagramGenerator --> TreeNode : crea
+    DiagramGenerator --> TreeEdge : crea
+}
+
+note right of DiagramGenerator
+    **Algoritmos con visualización:**
+    
+    **Recursión simple:**
+    • Fibonacci (con/sin memo)
+    • Factorial
+    • Torres de Hanoi
+    
+    **Divide y Vencerás:**
+    • Merge Sort
+    • QuickSort (3 estrategias pivote)
+    
+    **Backtracking:**
+    • N-Reinas (con podas visuales)
+    • Sudoku
+    
+    **Programación Dinámica:**
+    • Mochila 0/1
+    • LCS
+    
+    **Juegos:**
+    • Minimax con α-β
+    
+    **Optimización:**
+    • TSP Branch & Bound
+end note
+
+note bottom of TreeNode
+    **Estilos de nodo:**
+    
+    🟢 Verde: Nodo válido/solución
+    🔴 Rojo: Nodo podado
+    🟡 Amarillo: Memo hit
+    ⚪ Gris: Nodo normal
+    🔵 Azul: Nodo actual
+end note
+
+@enduml

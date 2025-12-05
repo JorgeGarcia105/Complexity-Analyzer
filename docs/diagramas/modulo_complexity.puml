@@ -1,0 +1,85 @@
+@startuml Módulo Complexity Detallado
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 3.3 Módulo Complexity (src/complexity.py)
+
+package "Complexity" #FFF3E0 {
+    
+    class ComplexityResult <<dataclass>> {
+        + O: str
+        + Theta: str
+        + Omega: str
+        + metodo: str
+        + explicacion: str
+        + pasos: List<str>
+        + recurrencia: str
+        + confianza: float
+    }
+    
+    class RecurrenceInfo <<dataclass>> {
+        + tipo: str
+        + a: int
+        + b: int
+        + f_n: str
+        + caso_maestro: int
+        + formula: str
+    }
+    
+    class ComplexityAnalyzer {
+        - techniques: List<AnalysisTechnique>
+        ==
+        **Métodos públicos**
+        ..
+        + analyze(pseudocode: str): Dict<str, str>
+        + get_detailed_result(pseudocode: str): ComplexityResult
+        ==
+        **Técnicas de análisis**
+        ..
+        - _aplicar_teorema_maestro(a: int, b: int, f: str): str
+        - _analizar_ciclos_anidados(codigo: str): str
+        - _detectar_recursion(codigo: str): RecurrenceInfo
+        - _analizar_arbol_recursion(info: RecurrenceInfo): str
+        - _analizar_programacion_dinamica(codigo: str): str
+        - _analizar_algoritmo_grafos(codigo: str): str
+        ==
+        **Métodos auxiliares**
+        ..
+        - _contar_niveles_anidamiento(codigo: str): int
+        - _identificar_caso_base(codigo: str): str
+        - _estimar_complejidad_avanzada(codigo: str): ComplexityResult
+    }
+    
+    ComplexityAnalyzer --> ComplexityResult : genera
+    ComplexityAnalyzer --> RecurrenceInfo : usa
+}
+
+note right of ComplexityAnalyzer
+    **Teorema Maestro**
+    T(n) = aT(n/b) + f(n)
+    
+    **Caso 1:** f(n) = O(n^(log_b(a)-ε))
+    → T(n) = Θ(n^log_b(a))
+    
+    **Caso 2:** f(n) = Θ(n^log_b(a))
+    → T(n) = Θ(n^log_b(a) · log n)
+    
+    **Caso 3:** f(n) = Ω(n^(log_b(a)+ε))
+    → T(n) = Θ(f(n))
+end note
+
+note bottom of ComplexityResult
+    **Notaciones asintóticas:**
+    
+    **O (Big-O):** Cota superior
+    Peor caso posible
+    
+    **Θ (Theta):** Cota ajustada
+    Caso promedio/típico
+    
+    **Ω (Omega):** Cota inferior
+    Mejor caso posible
+end note
+
+@enduml

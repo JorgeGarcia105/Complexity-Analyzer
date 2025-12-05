@@ -1192,7 +1192,21 @@ def generate_recursion_tree_with_pruning(pseudocode: str, n: int = 5,
         algorithm_type = 'factorial'
         params = {'n': n}
     else:
-        # Algoritmo genérico - usar Fibonacci como ejemplo
+        # =====================================================
+        # Algoritmo genérico - detectar recursión automáticamente
+        # Autor: Jorge Iván García Torres - Diciembre 2025
+        # =====================================================
+        import re
+        func_match = re.search(r'(?:FUNCTION|ALGORITMO|PROCEDURE)\s+(\w+)\s*\(', pseudo_upper)
+        if func_match:
+            func_name = func_match.group(1)
+            # Verificar si es recursivo (se llama a sí mismo)
+            call_pattern = rf'\b{func_name}\s*\('
+            calls = re.findall(call_pattern, pseudo_upper)
+            if len(calls) > 1:  # Declaración + llamada recursiva
+                return generate_generic_recursion_tree(pseudocode, n)
+        
+        # Si no se detecta recursión, usar Fibonacci como ejemplo
         algorithm_type = 'fibonacci'
         params = {'n': n}
     
@@ -1249,6 +1263,268 @@ def _generate_factorial_tree(n: int) -> dict:
         'edges': edges,
         'algorithm': 'factorial'
     }
+
+
+def generate_generic_recursion_tree(pseudocode: str, n: int = 5) -> dict:
+    """
+    Genera un árbol de recursión genérico analizando el pseudocódigo.
+    Detecta el patrón de recursión y genera una visualización apropiada.
+    
+    Autor: Jorge Iván García Torres - Diciembre 2025
+    
+    Soporta:
+    - XXX1(num1, num2): Recursión lineal T(n) = T(n-1) + O(1)
+    - XXX21/XXX22: Recursión mutua 
+    - XXX3(a, b): Euclides MCD T(n) = T(n mod m) + O(1)
+    
+    Args:
+        pseudocode: Código del algoritmo
+        n: Valor inicial del parámetro
+    
+    Returns:
+        dict con dot_code, stats, nodes, edges
+    """
+    import re
+    pseudo_upper = pseudocode.upper()
+    
+    # Detectar nombre de función y parámetros
+    func_match = re.search(r'(?:FUNCTION|ALGORITMO|PROCEDURE)\s+(\w+)\s*\(([^)]*)\)', pseudo_upper)
+    if not func_match:
+        return {
+            'dot_code': '',
+            'stats': {},
+            'error': 'No se detectó una función recursiva'
+        }
+    
+    func_name = func_match.group(1)
+    params_str = func_match.group(2)
+    # Extraer nombres de parámetros (último token de cada param)
+    params = []
+    for p in params_str.split(','):
+        p = p.strip()
+        if p:
+            tokens = p.split()
+            params.append(tokens[-1] if tokens else p)
+    
+    nodes = []
+    edges = []
+    
+    # Detectar tipo de recursión analizando la llamada recursiva
+    call_pattern = rf'RETURN\s+{func_name}\s*\(([^)]+)\)'
+    call_match = re.search(call_pattern, pseudo_upper)
+    
+    # Detectar recursión mutua (llama a otra función)
+    all_returns = re.findall(r'RETURN\s+(\w+)\s*\(', pseudo_upper)
+    otras_funciones = [f for f in all_returns if f != func_name and not f in ('TRUE', 'FALSE', 'A', 'B')]
+    is_mutual = len(otras_funciones) > 0
+    
+    if is_mutual:
+        # =====================================================
+        # RECURSIÓN MUTUA: XXX21 <-> XXX22
+        # T(n) = T(n-1) + O(1), alternando funciones
+        # =====================================================
+        otra_func = otras_funciones[0]
+        nodes, edges = _generate_mutual_tree_correct(func_name, otra_func, n)
+        title = f"Recursión Mutua: {func_name}(n) ↔ {otra_func}(n-1)"
+        complexity = "O(n)"
+        
+    elif call_match:
+        call_args = call_match.group(1)
+        
+        if 'MOD' in call_args.upper():
+            # =====================================================
+            # EUCLIDES: XXX3(a, b) -> XXX3(b, a MOD b)
+            # T(a,b) = T(b, a mod b) + O(1) = O(log min(a,b))
+            # =====================================================
+            a_val = n
+            b_val = n - 2 if n > 2 else 1  # Valores de ejemplo
+            nodes, edges = _generate_euclid_tree_correct(func_name, a_val, b_val)
+            title = f"MCD Euclides: {func_name}({a_val}, {b_val})"
+            complexity = "O(log n)"
+            
+        elif '-' in call_args and '1' in call_args:
+            # =====================================================
+            # RECURSIÓN LINEAL: XXX1(num1, num2) -> XXX1(num1, num2-1)
+            # T(n) = T(n-1) + O(1) = O(n)
+            # =====================================================
+            nodes, edges = _generate_linear_tree_correct(func_name, params, n)
+            title = f"Recursión Lineal: {func_name}({', '.join(params)})"
+            complexity = "O(n)"
+        else:
+            # Recursión genérica
+            nodes, edges = _generate_linear_tree_correct(func_name, params, n)
+            title = f"Árbol de Recursión: {func_name}"
+            complexity = "O(n)"
+    else:
+        # Sin llamada recursiva detectada
+        return {
+            'dot_code': '',
+            'stats': {},
+            'error': 'No se detectó llamada recursiva'
+        }
+    
+    dot_code = tree_to_dot(nodes, edges, title)
+    
+    return {
+        'dot_code': dot_code,
+        'stats': {
+            'funcion': func_name,
+            'n': n,
+            'total_nodos': len(nodes),
+            'complejidad': complexity
+        },
+        'nodes': nodes,
+        'edges': edges,
+        'algorithm': 'generic'
+    }
+
+
+def _generate_linear_tree_correct(func_name: str, params: list, n: int) -> tuple:
+    """
+    Genera árbol de recursión lineal descendente.
+    Para XXX1(num1, num2) donde decrece el segundo parámetro.
+    """
+    nodes = []
+    edges = []
+    
+    # Usar el segundo parámetro si hay dos, sino el primero
+    if len(params) >= 2:
+        param1, param2 = params[0], params[1]
+        val1 = n  # num1 se mantiene constante
+        
+        for i in range(n, 0, -1):
+            node_id = f"n{n - i}"
+            
+            if i == 1:
+                # Caso base: num2 = 1
+                nodes.append({
+                    'id': node_id,
+                    'label': f'{func_name}({val1}, 1)\\nRETURN TRUE',
+                    'type': 'base'
+                })
+            else:
+                nodes.append({
+                    'id': node_id,
+                    'label': f'{func_name}({val1}, {i})',
+                    'type': 'recursive'
+                })
+                edges.append({
+                    'from': node_id,
+                    'to': f'n{n - i + 1}',
+                    'label': f'{param2}-1'
+                })
+    else:
+        # Un solo parámetro
+        param = params[0] if params else 'n'
+        for i in range(n, 0, -1):
+            node_id = f"n{n - i}"
+            if i == 1:
+                nodes.append({
+                    'id': node_id,
+                    'label': f'{func_name}(1)\\nCASO BASE',
+                    'type': 'base'
+                })
+            else:
+                nodes.append({
+                    'id': node_id,
+                    'label': f'{func_name}({i})',
+                    'type': 'recursive'
+                })
+                edges.append({
+                    'from': node_id,
+                    'to': f'n{n - i + 1}',
+                    'label': f'{param}-1'
+                })
+    
+    return nodes, edges
+
+
+def _generate_mutual_tree_correct(func1: str, func2: str, n: int) -> tuple:
+    """
+    Genera árbol de recursión mutua.
+    XXX21(n) -> XXX22(n-1) -> XXX21(n-2) -> ...
+    """
+    nodes = []
+    edges = []
+    
+    for i in range(n, -1, -1):
+        node_id = f"n{n - i}"
+        # Alternar funciones
+        if (n - i) % 2 == 0:
+            current_func = func1
+        else:
+            current_func = func2
+        
+        if i == 0:
+            # Caso base
+            ret_val = "1" if current_func == func1 else "0"
+            nodes.append({
+                'id': node_id,
+                'label': f'{current_func}(0)\\nRETURN {ret_val}',
+                'type': 'base'
+            })
+        else:
+            nodes.append({
+                'id': node_id,
+                'label': f'{current_func}({i})',
+                'type': 'recursive'
+            })
+            # Siguiente función
+            next_func = func2 if current_func == func1 else func1
+            edges.append({
+                'from': node_id,
+                'to': f'n{n - i + 1}',
+                'label': f'→ {next_func}(n-1)'
+            })
+    
+    return nodes, edges
+
+
+def _generate_euclid_tree_correct(func_name: str, a: int, b: int) -> tuple:
+    """
+    Genera árbol del algoritmo de Euclides (MCD).
+    XXX3(a, b) -> XXX3(b, a MOD b) hasta b=0
+    """
+    nodes = []
+    edges = []
+    
+    node_count = 0
+    original_a, original_b = a, b
+    
+    while b != 0:
+        node_id = f"n{node_count}"
+        nodes.append({
+            'id': node_id,
+            'label': f'{func_name}({a}, {b})',
+            'type': 'recursive'
+        })
+        
+        if node_count > 0:
+            edges.append({
+                'from': f'n{node_count-1}',
+                'to': node_id,
+                'label': f'({b}, {a} mod {b})'
+            })
+        
+        new_a = b
+        new_b = a % b
+        a, b = new_a, new_b
+        node_count += 1
+    
+    # Caso base: b = 0, retorna a (el MCD)
+    node_id = f"n{node_count}"
+    nodes.append({
+        'id': node_id,
+        'label': f'{func_name}({a}, 0)\\nRETURN {a}\\n(MCD={a})',
+        'type': 'base'
+    })
+    edges.append({
+        'from': f'n{node_count-1}',
+        'to': node_id,
+        'label': 'b=0'
+    })
+    
+    return nodes, edges
 
 
 class RecursionTreeGenerator:

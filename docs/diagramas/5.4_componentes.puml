@@ -1,0 +1,73 @@
+@startuml Componentes del Sistema
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle rectangle
+
+title 5.4 Componentes del Sistema
+
+' Componentes principales
+package "Interfaz de Usuario" {
+    [Webapp\nStreamlit] as webapp
+    [CLI\nTerminal] as cli
+}
+
+package "Núcleo del Sistema" {
+    [Parser\nAnálisis Léxico/Sintáctico] as parser
+    [Validator\nValidación Estructural] as validator
+    [Complexity\nAnálisis de Complejidad] as complexity
+}
+
+package "Utilidades" {
+    [Diagram\nÁrboles de Recursión] as diagram
+    [Tracer\nTrazado de Ejecución] as tracer
+    [Text\nProcesamiento Texto] as text
+}
+
+package "Integración LLM" {
+    [GeminiClient\nAPI Gemini] as gemini
+    [Chatbot\nAsistente IA] as chatbot
+}
+
+' Componentes externos
+cloud "Google Generative AI" as google
+database "Templates\n(validator.py)" as templates
+
+' Relaciones
+webapp --> parser : "código"
+cli --> parser : "código"
+webapp --> chatbot : "consultas"
+
+parser --> validator : "estructura"
+validator --> complexity : "algoritmo validado"
+validator --> templates : "matching"
+
+complexity --> diagram : "generar árbol"
+complexity --> tracer : "simular ejecución"
+complexity --> text : "formatear salida"
+
+chatbot --> gemini : "prompts"
+gemini --> google : "API calls"
+
+note right of webapp
+  Interfaz web
+  principal con
+  6 pestañas
+end note
+
+note right of parser
+  Modos de entrada:
+  - Código estructurado
+  - Lenguaje natural
+  - Código fuente
+end note
+
+note right of complexity
+  Técnicas:
+  - Conteo iterativo
+  - Teorema Maestro
+  - Relaciones de recurrencia
+  - Análisis D&C
+end note
+
+@enduml

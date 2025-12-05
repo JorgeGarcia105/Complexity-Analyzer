@@ -1,0 +1,213 @@
+@startuml Estructura de Módulos
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+title 3. Estructura de Módulos del Sistema
+
+' ==========================================
+' 3.1 Módulo Parser
+' ==========================================
+package "3.1 Parser (src/parser.py)" #E3F2FD {
+    
+    note as N1
+        **Responsabilidad:**
+        Tokenización y normalización
+        de pseudocódigo
+    end note
+    
+    class NaturalLanguageParser {
+        __ Convierte lenguaje natural __
+        __ o pseudocódigo a formato normalizado __
+        --
+        + to_pseudocode(texto: str, mode: InputMode): str
+        - _parece_pseudocodigo(texto: str): bool
+        - _normalizar_pseudocodigo(texto: str): str
+        - _simular_conversion(texto: str): str
+    }
+    
+    note right of NaturalLanguageParser
+        **Tokens reconocidos:**
+        • ALGORITMO, INICIO, FIN
+        • PARA, MIENTRAS, SI, SINO
+        • LLAMAR, RETORNAR
+        • Operadores: ←, =, +, -, *, /
+    end note
+}
+
+' ==========================================
+' 3.2 Módulo Validator
+' ==========================================
+package "3.2 Validator (src/validator.py)" #E8F5E9 {
+    
+    note as N2
+        **Responsabilidad:**
+        Detección de patrones
+        algorítmicos conocidos
+    end note
+    
+    class Template <<dataclass>> {
+        + nombre: str
+        + patrones: Iterable<str>
+        + complejidad_esperada: str
+        + tecnica: str
+    }
+    
+    class AlgorithmValidator {
+        __ Compara pseudocódigo contra __
+        __ plantillas conocidas __
+        --
+        - templates: Dict<str, Template>
+        + match_template(pseudocode: str): Optional<str>
+        + match_template_detailed(pseudocode: str): Optional<PatternMatch>
+        + get_all_matches(pseudocode: str): List<PatternMatch>
+    }
+    
+    AlgorithmValidator --> Template : usa
+    
+    note bottom of AlgorithmValidator
+        **Plantillas implementadas (24 total):**
+        • Búsquedas: Lineal, Binaria
+        • Ordenamiento: Merge Sort, QuickSort, 
+          Bubble, Insertion, Selection, HeapSort
+        • Recursión: Factorial, Fibonacci, Hanoi
+        • DP: Fibonacci DP, Mochila, LCS, Edit Distance
+        • Grafos: BFS, DFS, Dijkstra
+        • Greedy: Huffman, Genérico
+        • Backtracking: N-Reinas, Genérico
+        • Branch & Bound, Minimax α-β
+    end note
+}
+
+' ==========================================
+' 3.3 Módulo Complexity
+' ==========================================
+package "3.3 Complexity (src/complexity.py)" #FFF3E0 {
+    
+    note as N3
+        **Responsabilidad:**
+        Análisis de complejidad
+        con múltiples técnicas
+    end note
+    
+    class ComplexityResult <<dataclass>> {
+        + O: str
+        + Theta: str
+        + Omega: str
+        + metodo: str
+        + explicacion: str
+        + pasos: List<str>
+    }
+    
+    class ComplexityAnalyzer {
+        __ Motor principal de análisis __
+        __ de complejidad __
+        --
+        + analyze(pseudocode: str): Dict<str, str>
+        - _aplicar_teorema_maestro(a: int, b: int, f: str): str
+        - _analizar_ciclos_anidados(codigo: str): str
+        - _detectar_recursion(codigo: str): RecurrenceInfo
+        - _estimar_complejidad_avanzada(codigo: str): ComplexityResult
+    }
+    
+    ComplexityAnalyzer --> ComplexityResult : genera
+    
+    note right of ComplexityResult
+        **Notaciones:**
+        O: Cota superior (peor caso)
+        Θ: Caso promedio
+        Ω: Cota inferior (mejor caso)
+    end note
+}
+
+' ==========================================
+' 3.4 Módulo Diagram
+' ==========================================
+package "3.4 Diagram (src/utils/diagram.py)" #FCE4EC {
+    
+    note as N4
+        **Responsabilidad:**
+        Generación de visualizaciones
+        (árboles, grafos, flujos)
+    end note
+    
+    class DiagramGenerator <<functions>> {
+        + generate_recursion_tree_visualization(
+            algorithm_type: str,
+            params: dict,
+            use_memoization: bool
+        ): dict
+        + tree_to_dot(nodes: list, edges: list, title: str): str
+        + pseudocode_to_flowchart_dot(code: str): str
+    }
+    
+    note bottom of DiagramGenerator
+        **Algoritmos con visualización de árbol:**
+        • Fibonacci (con/sin memoización)
+        • Merge Sort, QuickSort
+        • Torres de Hanoi
+        • N-Reinas (con podas)
+        • Mochila 0/1
+        • Minimax con α-β
+        • TSP Branch & Bound
+    end note
+}
+
+' ==========================================
+' 3.5 Módulo Tracer
+' ==========================================
+package "3.5 Tracer (src/utils/tracer.py)" #F3E5F5 {
+    
+    note as N5
+        **Responsabilidad:**
+        Seguimiento paso a paso
+        de ejecución
+    end note
+    
+    class ExecutionStep <<dataclass>> {
+        + paso: int
+        + linea: int
+        + operacion: str
+        + variables: Dict<str, Any>
+        + costo_acumulado: float
+        + explicacion: str
+        + profundidad: int
+        + tipo: str
+    }
+    
+    class ExecutionTracer {
+        __ Genera trazas de ejecución __
+        __ con pila de llamadas __
+        --
+        - pasos: List<ExecutionStep>
+        - variables: Dict<str, Any>
+        - pila_llamadas: List<CallStackFrame>
+        + trace(pseudocode: str, input_values: Dict): List<ExecutionStep>
+        + generar_pila_llamadas(pseudocode: str, n: int): str
+        + generar_tabla_html(pasos: List): str
+    }
+    
+    ExecutionTracer --> ExecutionStep : genera
+    
+    note right of ExecutionStep
+        **Tipos de paso:**
+        • CICLO
+        • CONDICIONAL
+        • LLAMADA
+        • RETORNO
+        • ASIGNACION
+        • DECLARACION
+    end note
+}
+
+' ==========================================
+' Relaciones entre módulos
+' ==========================================
+NaturalLanguageParser ..> AlgorithmValidator : "paso 1→2"
+AlgorithmValidator ..> ComplexityAnalyzer : "paso 2→3"
+ComplexityAnalyzer ..> DiagramGenerator : "genera"
+ComplexityAnalyzer ..> ExecutionTracer : "genera"
+
+@enduml

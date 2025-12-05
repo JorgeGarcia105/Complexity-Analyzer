@@ -1,0 +1,92 @@
+@startuml Módulo Validator Detallado
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 3.2 Módulo Validator (src/validator.py)
+
+package "Validator" #E8F5E9 {
+    
+    class Template <<dataclass>> {
+        + nombre: str
+        + patrones: Iterable<str>
+        + complejidad_esperada: str
+        + tecnica: str
+        + descripcion: str
+        + categoria: str
+    }
+    
+    class PatternMatch <<dataclass>> {
+        + nombre: str
+        + confianza: float
+        + complejidad_esperada: str
+        + tecnica: str
+        + patrones_encontrados: List<str>
+        + descripcion: str
+    }
+    
+    class AlgorithmValidator {
+        - templates: Dict<str, Template>
+        - min_confidence: float = 0.7
+        ==
+        **Métodos públicos**
+        ..
+        + match_template(pseudocode: str): Optional<str>
+        + match_template_detailed(pseudocode: str): Optional<PatternMatch>
+        + get_all_matches(pseudocode: str, min_confianza: float): List<PatternMatch>
+        + validate_complexity(pseudocode: str, claimed: str): Tuple<bool, str>
+        ==
+        **Métodos privados**
+        ..
+        - _calculate_score(pseudocode: str, template: Template): float
+        - _normalize_for_matching(text: str): str
+        - _extract_keywords(pseudocode: str): Set<str>
+    }
+    
+    AlgorithmValidator --> Template : contiene 24+
+    AlgorithmValidator --> PatternMatch : retorna
+}
+
+note right of Template
+    **Plantillas por categoría:**
+    
+    **Búsquedas (2):**
+    • Lineal - O(n)
+    • Binaria - O(log n)
+    
+    **Ordenamiento (6):**
+    • Merge Sort - O(n log n)
+    • QuickSort - O(n log n)
+    • Bubble Sort - O(n²)
+    • Insertion Sort - O(n²)
+    • Selection Sort - O(n²)
+    • HeapSort - O(n log n)
+    
+    **Recursión (3):**
+    • Factorial - O(n)
+    • Fibonacci - O(2ⁿ)
+    • Torres de Hanoi - O(2ⁿ)
+end note
+
+note bottom of AlgorithmValidator
+    **Más plantillas:**
+    
+    **Programación Dinámica (4):**
+    • Fibonacci DP - O(n)
+    • Mochila 0/1 - O(nW)
+    • LCS - O(mn)
+    • Edit Distance - O(mn)
+    
+    **Grafos (3):**
+    • BFS - O(V+E)
+    • DFS - O(V+E)
+    • Dijkstra - O((V+E) log V)
+    
+    **Otros (6):**
+    • Greedy: Huffman, Genérico
+    • Backtracking: N-Reinas, Genérico
+    • Branch & Bound
+    • Minimax α-β
+end note
+
+@enduml

@@ -1,0 +1,51 @@
+@startuml Diagrama de Secuencia - Chat con Gemini
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam sequenceMessageAlign center
+
+title 5.4 Diagrama de Secuencia - Consulta al Chatbot
+
+actor Usuario
+participant "Webapp\n(Streamlit)" as webapp
+participant "Chatbot" as chatbot
+participant "GeminiClient" as gemini
+participant "Google\nGenerative AI" as google
+
+Usuario -> webapp : Pregunta sobre algoritmo
+activate webapp
+
+webapp -> chatbot : procesar_consulta(pregunta)
+activate chatbot
+
+chatbot -> chatbot : preparar_contexto()
+note right
+  Agrega contexto:
+  - Historial de chat
+  - Código analizado
+  - Resultados previos
+end note
+
+chatbot -> gemini : generar_respuesta(prompt)
+activate gemini
+
+gemini -> gemini : construir_prompt_sistema()
+gemini -> google : generate_content(prompt)
+activate google
+
+google --> gemini : respuesta_raw
+deactivate google
+
+gemini -> gemini : procesar_respuesta()
+gemini -> gemini : formatear_markdown()
+gemini --> chatbot : respuesta_formateada
+deactivate gemini
+
+chatbot -> chatbot : actualizar_historial()
+chatbot --> webapp : respuesta_final
+deactivate chatbot
+
+webapp --> Usuario : Mostrar respuesta\nen formato Markdown
+deactivate webapp
+
+@enduml

@@ -1,103 +1,80 @@
-@startuml Diagrama de Clases
+@startuml Diagrama de Clases Principal
 
 !theme cerulean
 skinparam backgroundColor #FEFEFE
 skinparam classAttributeIconSize 0
 
-title Diagrama de Clases del Sistema
+title 5.1 Diagrama de Clases Principal
 
-package "src" {
+package "src" #E3F2FD {
     
     class NaturalLanguageParser {
-        - keywords: List[str]
-        - patterns: Dict[str, str]
-        + to_pseudocode(texto: str, mode: InputMode): str
-        + _parece_pseudocodigo(texto: str): bool
-        + _normalizar(texto: str): str
-        + _extraer_estructuras(texto: str): List[str]
+        - config: ParserConfig
+        + to_pseudocode(texto, mode): str
+        - _parece_pseudocodigo(texto): bool
+        - _normalizar_pseudocodigo(texto): str
+        - _simular_conversion(texto): str
     }
     
     class AlgorithmValidator {
-        - templates: List[Template]
-        + match_template(pseudocode: str): Optional[str]
-        + match_template_detailed(pseudocode: str): Optional[PatternMatch]
-        + get_all_matches(pseudocode: str): List[PatternMatch]
-        + _calculate_score(pseudocode: str, template: Template): float
+        - templates: Dict<str, Template>
+        + match_template(pseudocode): Optional<str>
+        + match_template_detailed(pseudocode): Optional<PatternMatch>
+        + get_all_matches(pseudocode, min_confianza): List<PatternMatch>
+        + validate_complexity(pseudocode, claimed): Tuple<bool, str>
     }
     
     class ComplexityAnalyzer {
-        - techniques: List[Technique]
-        + analyze(pseudocode: str): Dict
-        + _detect_loops(code: str): int
-        + _detect_recursion(code: str): bool
-        + _apply_master_theorem(a: int, b: int, f: str): str
-        + _count_operations(code: str): str
-        + _analyze_graph_algorithm(code: str): str
+        + analyze(pseudocode): Dict<str, str>
+        - _estimar_complejidad_avanzada(pseudocode): ComplexityResult
+        - _aplicar_teorema_maestro(a, b, f): str
+        - _analizar_ciclos_anidados(codigo): str
+        - _detectar_recursion(codigo): RecurrenceInfo
     }
     
     class ExecutionTracer {
-        - steps: List[TraceStep]
-        - variables: Dict[str, Any]
-        + trace(pseudocode: str, inputs: Dict): List[TraceStep]
-        + _simular_trabajo(tipo: str): float
-        + generar_pila_llamadas(code: str): str
+        - pasos: List<ExecutionStep>
+        - variables: Dict<str, Any>
+        - pila_llamadas: List<CallStackFrame>
+        + trace(pseudocode, input_values): List<ExecutionStep>
+        + generar_pila_llamadas(pseudocode, n): str
+        + generar_tabla_html(pasos): str
     }
     
     class DiagramGenerator {
-        + pseudocode_to_flowchart_dot(code: str): str
-        + pseudocode_to_recursion_tree_dot(code: str): str
-        + generate_nqueens_tree(n: int, max_nodes: int): str
-        + generate_knapsack_tree(items: List, capacity: int): str
+        + pseudocode_to_flowchart_dot(code): str
+        + pseudocode_to_recursion_tree_dot(code): str
+        + generate_nqueens_tree(n, max_nodes): str
+        + generate_knapsack_tree(items, capacity): str
     }
     
 }
 
-package "webapp/components" {
+package "webapp/components" #E8F5E9 {
     
     class GeminiClient {
-        - api_key: str
         - model: GenerativeModel
-        + __init__(api_key: str)
-        + validate_analysis(pseudocode: str, analysis: Dict): str
-        + chat(message: str, history: List): str
-        + _build_prompt(context: str, query: str): str
+        + translate_to_pseudocode(text): str
+        + validate_analysis(pseudocode, analysis): str
+        + chat(message, history): str
     }
     
     class ChartGenerator {
-        + create_complexity_chart(complexities: List): Figure
-        + create_comparison_chart(data: Dict): Figure
-        + create_time_breakdown(steps: List): Figure
+        + create_complexity_chart(complexities): Figure
+        + create_comparison_chart(data): Figure
+        + create_time_breakdown(steps): Figure
     }
     
 }
 
-package "dataclasses" {
-    
-    class Template <<dataclass>> {
-        + nombre: str
-        + patrones: Iterable[str]
-        + complejidad_esperada: str
-        + tecnica: str
-        + descripcion: str
-    }
-    
-    class PatternMatch <<dataclass>> {
-        + nombre: str
-        + confianza: float
-        + complejidad_esperada: str
-        + tecnica: str
-        + descripcion: str
-    }
-    
-    class TraceStep <<dataclass>> {
-        + paso: int
-        + linea: int
-        + tipo: str
-        + operacion: str
-        + variables: Dict
-        + tiempo_paso: float
-        + costo_acumulado: float
-    }
+' Relaciones principales
+NaturalLanguageParser --> AlgorithmValidator : usa
+AlgorithmValidator --> ComplexityAnalyzer : informa
+ComplexityAnalyzer --> ExecutionTracer : genera
+ComplexityAnalyzer --> DiagramGenerator : genera
+ComplexityAnalyzer ..> GeminiClient : valida (opcional)
+
+@enduml
     
 }
 

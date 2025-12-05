@@ -1,0 +1,106 @@
+@startuml Diagrama de Arquitectura
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+title 5.3 Diagrama de Arquitectura del Sistema
+
+' ==========================================
+' COMPONENTES EXTERNOS
+' ==========================================
+cloud "Google Generative AI\n(Gemini API)" as google #E8F5E9
+
+' ==========================================
+' SISTEMA PRINCIPAL
+' ==========================================
+package "Analizador de Complejidades" #F5F5F5 {
+    
+    ' --- Capa de Presentación ---
+    package "Presentación" #E3F2FD {
+        [Webapp Streamlit\napp.py] as webapp
+        [CLI Terminal\nmain.py] as cli
+        [GUI Desktop\ngui.py] as gui
+    }
+    
+    ' --- Capa de Procesamiento ---
+    package "Procesamiento" #FFF3E0 {
+        [Parser\nparser.py] as parser
+        [Validator\nvalidator.py] as validator
+        [Complexity Analyzer\ncomplexity.py] as complexity
+    }
+    
+    ' --- Capa de Utilidades ---
+    package "Utilidades" #F3E5F5 {
+        [Diagram Generator\nutils/diagram.py] as diagram
+        [Execution Tracer\nutils/tracer.py] as tracer
+        [Text Utilities\nutils/text.py] as text
+    }
+    
+    ' --- Capa de Integración ---
+    package "Integración LLM" #E8F5E9 {
+        [Gemini Client\ncomponents/gemini_client.py] as gemini
+        [Chatbot\nchatbot.py] as chatbot
+    }
+    
+    ' --- Datos ---
+    database "Templates\n(40+ patrones)" as templates #FFECB3
+    database "Ejemplos\n(tests/ejemplos/)" as ejemplos #FFECB3
+}
+
+' ==========================================
+' RELACIONES
+' ==========================================
+' Presentación -> Procesamiento
+webapp --> parser
+cli --> parser
+gui --> parser
+webapp --> chatbot
+
+' Procesamiento interno
+parser --> validator
+validator --> complexity
+validator --> templates
+
+' Procesamiento -> Utilidades
+complexity --> diagram
+complexity --> tracer
+complexity --> text
+
+' Integración
+chatbot --> gemini
+gemini --> google
+
+' Datos
+validator ..> ejemplos : "cargar"
+
+' ==========================================
+' NOTAS
+' ==========================================
+note right of webapp
+  **Interfaz Principal**
+  - 6 pestañas interactivas
+  - Visualización en tiempo real
+  - Gráficos con Plotly
+end note
+
+note right of complexity
+  **Motor de Análisis**
+  - Teorema Maestro
+  - Conteo iterativo
+  - Análisis D&C
+  - Recurrencias
+end note
+
+note bottom of templates
+  **Algoritmos Soportados**
+  - Ordenamiento (10+)
+  - Búsqueda (5+)
+  - Grafos (8+)
+  - Dinámicos (10+)
+  - Voraz (5+)
+  - Backtracking (5+)
+end note
+
+@enduml

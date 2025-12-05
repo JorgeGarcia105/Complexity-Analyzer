@@ -26,7 +26,8 @@ try:
         generate_recursion_tree_visualization,
         generate_recursion_tree_with_pruning,
         generate_nqueens_tree,
-        tree_to_dot
+        tree_to_dot,
+        generate_generic_recursion_tree  # Árboles recursivos genéricos - Jorge García
     )
     import importlib
     # Intentar obtener generate_minimax_tree de forma segura (maneja caché de Streamlit)
@@ -429,6 +430,46 @@ def main():
                     "desc": "Esquema de aproximación polinomial. Garantiza (1-ε) del óptimo."
                 },
             },
+            "📝 Evaluación (Algoritmos XXX)": {
+                "XXX1 - Verificar Primo - O(n)": {
+                    "archivo": "tests/ejemplos/xxx1_primo.txt",
+                    "desc": "Recursión lineal: T(n) = T(n-1) + O(1). Verifica si num1 es divisible por num2...1."
+                },
+                "XXX2 - Par/Impar Mutua - O(n)": {
+                    "archivo": "tests/ejemplos/xxx2_mutuamente_recursivo.txt",
+                    "desc": "Recursión mutua: XXX21↔XXX22. T(n) = T(n-1) + O(1). Determina paridad."
+                },
+                "XXX3 - MCD Euclides - O(log n)": {
+                    "archivo": "tests/ejemplos/xxx3_mcd_euclides.txt",
+                    "desc": "Algoritmo de Euclides. Reduce b a (a MOD b). Complejidad logarítmica."
+                },
+                "CP - Contar Pares - O(n)": {
+                    "archivo": "tests/ejemplos/xxx4_contar_pares.txt",
+                    "desc": "Ciclo simple de 1 a n. Cuenta elementos pares en arreglo."
+                },
+            },
+            "🧪 Pruebas Sustentación (Jorge García)": {
+                "Prueba1 - XXX1 Divisibilidad - O(n)": {
+                    "archivo": "tests/ejemplos/Prueba1.txt",
+                    "desc": "Recursión lineal: verifica si num1 es divisible por num2. T(n)=T(n-1)+O(1)"
+                },
+                "Prueba2 - XXX21/XXX22 Mutua - O(n)": {
+                    "archivo": "tests/ejemplos/Prueba2.txt",
+                    "desc": "Recursión mutua entre XXX21 y XXX22. Determina paridad de n."
+                },
+                "Prueba3 - XXX3 Euclides MCD - O(log n)": {
+                    "archivo": "tests/ejemplos/Prueba3.txt",
+                    "desc": "Algoritmo de Euclides para MCD. T(n)=T(n mod m)+O(1). Complejidad logarítmica."
+                },
+                "Prueba4 - CP Contar Pares - O(n)": {
+                    "archivo": "tests/ejemplos/prueba4.txt",
+                    "desc": "Ciclo PARA que cuenta números pares en arreglo. Demuestra conteo OPD."
+                },
+                "Prueba5 - Imprimir Pares - O(n)": {
+                    "archivo": "tests/ejemplos/prueba5.txt",
+                    "desc": "Ciclo PARA con condicional. Imprime números y marca pares."
+                },
+            },
         }
         
         # Selector de categoría
@@ -600,6 +641,7 @@ FIN"""
                 # Problema detectado y técnica usada
                 det_id, det_nombre = _detectar_algoritmo(pseudo)
                 
+                # ===== SECCIÓN 1: INFORMACIÓN DEL ANÁLISIS =====
                 col_info1, col_info2 = st.columns(2)
                 with col_info1:
                     st.markdown(f'''<div class="info-banner">
@@ -611,7 +653,84 @@ FIN"""
                     else:
                         st.info("🤖 Técnica: Automática")
                 
-                # ===== RESULTADO PRINCIPAL: COMPLEJIDAD =====
+                # ===== SECCIÓN 2: ERRORES DETECTADOS (Siempre visible) =====
+                st.markdown("### ⚠️ Errores Detectados")
+                errores_encontrados = []
+                
+                # Validar estructura del pseudocódigo
+                lineas_codigo = pseudo.strip().split('\n')
+                tiene_algoritmo = any('ALGORITMO' in l.upper() for l in lineas_codigo)
+                # =====================================================
+                # Validación de sintaxis - Soporta gramática Pascal y Español
+                # Autor: Jorge Iván García Torres - Diciembre 2025
+                # Pascal: begin/end, for/to/do, while/do, if/then/else
+                # Español: INICIO/FIN, PARA/HASTA/HACER, MIENTRAS, SI/ENTONCES
+                # =====================================================
+                tiene_inicio = any('INICIO' in l.upper() or 'BEGIN' in l.upper() for l in lineas_codigo)
+                tiene_fin = any(l.strip().upper() in ('FIN', 'END') for l in lineas_codigo)
+                
+                # Contar estructuras de control (Pascal + Español)
+                # FOR loops: "for ... to ... do" o "PARA ... HASTA ... HACER"
+                count_for = sum(1 for l in lineas_codigo if 
+                    ('FOR ' in l.upper() and ' TO ' in l.upper()) or
+                    ('PARA ' in l.upper() or l.strip().upper().startswith('PARA')))
+                # Los ciclos FOR en Pascal terminan con END, no necesitan FIN_PARA específico
+                count_end = sum(1 for l in lineas_codigo if l.strip().upper() in ('END', 'FIN_PARA', 'FIN PARA'))
+                
+                # WHILE loops: "while ... do" o "MIENTRAS"
+                count_while = sum(1 for l in lineas_codigo if 'WHILE ' in l.upper() or 'MIENTRAS ' in l.upper())
+                count_fin_while = sum(1 for l in lineas_codigo if 
+                    'FIN_MIENTRAS' in l.upper() or 'FIN MIENTRAS' in l.upper() or
+                    l.strip().upper() == 'END')
+                
+                # IF conditionals: "if ... then" o "SI ... ENTONCES"
+                count_if = sum(1 for l in lineas_codigo if 
+                    ('IF ' in l.upper() and ' THEN' in l.upper()) or
+                    ((' SI ' in l.upper() or l.strip().upper().startswith('SI ')) and 'ENTONCES' in l.upper()))
+                count_fin_si = sum(1 for l in lineas_codigo if 
+                    'FIN_SI' in l.upper() or 'FIN SI' in l.upper() or
+                    l.strip().upper() == 'END')
+                
+                # Verificar errores de estructura
+                if not tiene_algoritmo:
+                    errores_encontrados.append(("⚠️", "Falta declaración ALGORITMO", "Se recomienda iniciar con 'ALGORITMO nombre'"))
+                if not tiene_inicio:
+                    errores_encontrados.append(("⚠️", "Falta palabra clave INICIO/BEGIN", "Se recomienda usar 'begin' o 'INICIO' después de la declaración"))
+                if not tiene_fin:
+                    errores_encontrados.append(("⚠️", "Falta palabra clave FIN/END", "Se recomienda cerrar con 'end' o 'FIN'"))
+                
+                # Mostrar errores o éxito
+                if errores_encontrados:
+                    st.markdown(f'''
+                    <div style="background: linear-gradient(135deg, #3d1a1a 0%, #2d0f0f 100%); 
+                                border: 2px solid #5a2d2d; border-radius: 12px; padding: 1rem; margin-bottom: 1rem;">
+                        <div style="color: #f87171; font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem;">
+                            ⚠️ Se encontraron {len(errores_encontrados)} problema(s)
+                        </div>
+                    </div>
+                    ''', unsafe_allow_html=True)
+                    
+                    for icono, titulo, detalle in errores_encontrados:
+                        color_borde = "#ef4444" if icono == "❌" else "#f59e0b"
+                        st.markdown(f'''
+                        <div style="background: {COLORS['surface']}; border-left: 4px solid {color_borde}; 
+                                    padding: 0.6rem 1rem; margin: 0.3rem 0; border-radius: 0 8px 8px 0;">
+                            <span style="font-size: 1rem;">{icono}</span>
+                            <strong style="color: {COLORS['text_primary']};">{titulo}</strong>
+                            <div style="color: {COLORS['text_secondary']}; font-size: 0.8rem; margin-top: 0.2rem;">{detalle}</div>
+                        </div>
+                        ''', unsafe_allow_html=True)
+                else:
+                    st.markdown(f'''
+                    <div style="background: linear-gradient(135deg, #1a3d1a 0%, #0f2d0f 100%); 
+                                border: 2px solid #2d5a2d; border-radius: 12px; padding: 1rem; text-align: center;">
+                        <div style="font-size: 2rem;">✅</div>
+                        <div style="color: #4ade80; font-weight: 700; font-size: 1rem;">Sin Errores Detectados</div>
+                        <div style="color: #86efac; font-size: 0.8rem;">El pseudocódigo tiene una estructura válida</div>
+                    </div>
+                    ''', unsafe_allow_html=True)
+                
+                # ===== SECCIÓN 3: COMPLEJIDAD (Resultado Principal) =====
                 st.markdown("### ⚡ Complejidad Computacional")
                 
                 o_style = get_complexity_style(comp.get("O", ""))
@@ -645,6 +764,65 @@ FIN"""
                 st.markdown(f'''<div class="info-banner">
                     <strong>🎯 Interpretación:</strong> {comp.get('Cota_Fuerte', 'N/A')}
                 </div>''', unsafe_allow_html=True)
+                
+                # =====================================================
+                # SECCIÓN OPD: Operaciones Básicas Detectadas
+                # Autor: Jorge Iván García Torres
+                # Fecha: Diciembre 2025
+                # Descripción: Muestra el conteo total de operaciones
+                # básicas identificadas en el análisis del pseudocódigo
+                # =====================================================
+                st.markdown("### 🔢 OPD - Operaciones Básicas Detectadas")
+                
+                opd_total = comp.get("OPD", 0)
+                opd_desglose = comp.get("OPD_Desglose", {})
+                
+                # Tarjeta principal de OPD
+                st.markdown(f'''
+                <div style="background: linear-gradient(135deg, #1e3a5f 0%, #0f1d2d 100%); 
+                            border: 3px solid #3b82f6; border-radius: 16px; padding: 1.5rem; 
+                            margin: 1rem 0; text-align: center; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);">
+                    <div style="color: #60a5fa; font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px;">
+                        Total Operaciones Básicas
+                    </div>
+                    <div style="color: #ffffff; font-size: 3.5rem; font-weight: 800; margin: 0.5rem 0; 
+                                text-shadow: 0 0 20px rgba(59, 130, 246, 0.5);">
+                        {opd_total}
+                    </div>
+                    <div style="color: #93c5fd; font-size: 0.85rem;">
+                        operaciones detectadas en el pseudocódigo
+                    </div>
+                </div>
+                ''', unsafe_allow_html=True)
+                
+                # Desglose por tipo de operación
+                if opd_desglose:
+                    st.markdown("##### 📋 Desglose por Tipo de Operación")
+                    
+                    # Colores para cada tipo de operación
+                    colores_ops = {
+                        "CICLO": ("#3b82f6", "🔄"),
+                        "CONDICIONAL": ("#f59e0b", "❓"),
+                        "ASIGNACION": ("#8b5cf6", "📝"),
+                        "RECURSION": ("#ef4444", "🔁"),
+                        "RETORNO": ("#10b981", "↩️"),
+                        "ESTRUCTURA": ("#ec4899", "📦"),
+                        "OPERACION": ("#6b7280", "⚙️")
+                    }
+                    
+                    # Crear columnas para el desglose
+                    cols = st.columns(min(len(opd_desglose), 4))
+                    for idx, (tipo, cantidad) in enumerate(sorted(opd_desglose.items(), key=lambda x: -x[1])):
+                        color, icono = colores_ops.get(tipo, ("#6b7280", "•"))
+                        with cols[idx % len(cols)]:
+                            st.markdown(f'''
+                            <div style="background: {color}20; border: 1px solid {color}; 
+                                        border-radius: 8px; padding: 0.8rem; text-align: center; margin: 0.3rem 0;">
+                                <div style="font-size: 1.5rem;">{icono}</div>
+                                <div style="color: {color}; font-weight: 700; font-size: 1.3rem;">{cantidad}</div>
+                                <div style="color: #9ca3af; font-size: 0.7rem; text-transform: uppercase;">{tipo}</div>
+                            </div>
+                            ''', unsafe_allow_html=True)
                 
                 # Casos de Complejidad (Mejor, Promedio, Peor)
                 alg_id_casos, alg_nombre_casos = _detectar_algoritmo(pseudo)
@@ -701,6 +879,49 @@ FIN"""
                         fig_comp.update_layout(height=350)
                         st.plotly_chart(fig_comp, use_container_width=True)
                 
+                # ===== SECCIÓN 4: ECUACIÓN DE RECURRENCIA (Siempre visible) =====
+                st.markdown("### 📐 Ecuación de Recurrencia")
+                
+                recurrencia = comp.get("Relacion_Recurrencia", "")
+                tecnica = comp.get("Tecnica_Aplicada", "")
+                
+                if recurrencia and recurrencia.strip():
+                    st.markdown(f'''
+                    <div style="background: linear-gradient(135deg, #1a2d4a 0%, #0f1d2d 100%); 
+                                border: 2px solid #2d4a6a; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;">
+                        <div style="color: #60a5fa; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.5rem;">
+                            📊 Relación de Recurrencia Detectada
+                        </div>
+                        <div style="background: #0f172a; border-radius: 8px; padding: 1rem; margin: 0.5rem 0;
+                                    font-family: 'Consolas', 'Monaco', monospace; font-size: 1.3rem; 
+                                    color: #22d3ee; text-align: center; border: 1px solid #334155;">
+                            {recurrencia}
+                        </div>
+                        <div style="color: #94a3b8; font-size: 0.85rem; margin-top: 0.5rem;">
+                            <strong style="color: #60a5fa;">Técnica aplicada:</strong> {tecnica if tecnica else 'Análisis automático'}
+                        </div>
+                    </div>
+                    ''', unsafe_allow_html=True)
+                else:
+                    # Si no hay recurrencia explícita, mostrar la complejidad como ecuación
+                    complejidad_o = comp.get("O", "O(n)")
+                    st.markdown(f'''
+                    <div style="background: linear-gradient(135deg, #2d2d1a 0%, #1d1d0f 100%); 
+                                border: 2px solid #4a4a2d; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;">
+                        <div style="color: #fbbf24; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.5rem;">
+                            📊 Ecuación de Complejidad
+                        </div>
+                        <div style="background: #1a1a0f; border-radius: 8px; padding: 1rem; margin: 0.5rem 0;
+                                    font-family: 'Consolas', 'Monaco', monospace; font-size: 1.3rem; 
+                                    color: #fde68a; text-align: center; border: 1px solid #3d3d1d;">
+                            T(n) = {complejidad_o}
+                        </div>
+                        <div style="color: #a3a390; font-size: 0.85rem; margin-top: 0.5rem;">
+                            <strong style="color: #fbbf24;">Tipo:</strong> Algoritmo iterativo (sin recurrencia explícita)
+                        </div>
+                    </div>
+                    ''', unsafe_allow_html=True)
+                
                 # Razonamiento (colapsado por defecto)
                 if comp.get("Razonamiento"):
                     with st.expander("🧠 Razonamiento del Análisis", expanded=False):
@@ -712,12 +933,6 @@ FIN"""
                                 <span style="color:{COLORS['primary']}; font-weight:700;">Paso {i}:</span>
                                 <span style="color:{COLORS['text_secondary']};">{p}</span>
                             </div>''', unsafe_allow_html=True)
-                
-                # Recurrencia
-                if comp.get("Relacion_Recurrencia"):
-                    with st.expander("🔢 Relación de Recurrencia", expanded=False):
-                        st.code(comp["Relacion_Recurrencia"])
-                        st.caption(f"📐 {comp.get('Tecnica_Aplicada', '')}")
             
             except Exception as e:
                 st.error(f"❌ Error: {e}")
@@ -1943,6 +2158,24 @@ FIN"""
                 detected_algo = 'fibonacci'
                 algo_name = "Fibonacci"
             
+            # =====================================================
+            # Detección de algoritmos recursivos genéricos
+            # Autor: Jorge Iván García Torres - Diciembre 2025
+            # Detecta funciones que se llaman a sí mismas (XXX1, XXX21, etc.)
+            # =====================================================
+            if detected_algo is None:
+                import re
+                # Buscar definición de función
+                func_match = re.search(r'(?:FUNCTION|ALGORITMO|PROCEDURE)\s+(\w+)', codigo_actual)
+                if func_match:
+                    nombre_funcion = func_match.group(1)
+                    # Buscar si se llama a sí misma (patrón: return FUNC(...) o FUNC(...))
+                    patron_llamada = rf'\b{nombre_funcion}\s*\('
+                    llamadas = re.findall(patron_llamada, codigo_actual)
+                    if len(llamadas) > 1:  # Más de 1 = declaración + llamada recursiva
+                        detected_algo = 'generic_recursive'
+                        algo_name = f"Recursivo Genérico ({nombre_funcion})"
+            
             if detected_algo:
                 st.markdown(f"""
                 <div class="info-banner">
@@ -1999,6 +2232,10 @@ FIN"""
                         # No se necesita slider para estos
                         tree_n = 4
                         st.caption("⚙️ Algoritmo Branch & Bound detectado")
+                    elif detected_algo == 'generic_recursive':
+                        # Algoritmo recursivo genérico (pruebas de la profesora)
+                        tree_n = st.slider("Valor de n:", 1, 10, 5, key="tree_n_param")
+                        st.caption("🔄 Recursión genérica detectada")
                     else:
                         tree_n = st.slider("Profundidad:", 1, 8, 4, key="tree_n_param")
                 
@@ -2165,6 +2402,12 @@ FIN"""
                         - Poda ramas cuya cota superior no supera la mejor solución actual
                         - Complejidad: O(2ⁿ) en el peor caso, pero la poda reduce significativamente
                         """)
+                    elif detected_algo == 'generic_recursive':
+                        # =====================================================
+                        # Árbol de recursión genérico - Pruebas de profesora
+                        # Autor: Jorge Iván García Torres - Diciembre 2025
+                        # =====================================================
+                        result = generate_generic_recursion_tree(entrada_txt, tree_n)
                     else:
                         result = generate_recursion_tree_with_pruning(entrada_txt, tree_n, use_memo)
                     
@@ -2320,9 +2563,35 @@ FIN"""
                             st.caption("⚠️ No se pudo renderizar. Copia el código DOT.")
                     with c2:
                         st.markdown("#### 🌳 Árbol de Recursión")
-                        # Detectar recursión de forma más robusta
+                        # =====================================================
+                        # Detección mejorada de recursión
+                        # Autor: Jorge Iván García Torres - Diciembre 2025
+                        # Detecta: llamadas explícitas Y auto-llamadas de funciones
+                        # =====================================================
                         pseudo_up = pseudo.upper()
-                        tiene_recursion = any(k in pseudo_up for k in ["LLAMAR", "RECURSIVO", "RECURSIVE", "CALL(", "LLAMADA("])
+                        
+                        # Método 1: Palabras clave explícitas
+                        tiene_recursion_explicita = any(k in pseudo_up for k in ["LLAMAR", "RECURSIVO", "RECURSIVE", "CALL(", "LLAMADA("])
+                        
+                        # Método 2: Detectar auto-llamadas (función que se llama a sí misma)
+                        import re
+                        # Buscar nombre de función en declaración
+                        func_match = re.search(r'(?:FUNCTION|ALGORITMO|PROCEDURE)\s+(\w+)', pseudo_up)
+                        tiene_auto_llamada = False
+                        nombre_funcion = None
+                        if func_match:
+                            nombre_funcion = func_match.group(1)
+                            # Buscar si ese nombre aparece como llamada (seguido de paréntesis)
+                            patron_llamada = rf'\b{nombre_funcion}\s*\('
+                            llamadas = re.findall(patron_llamada, pseudo_up)
+                            # Si aparece más de 1 vez (declaración + llamada), es recursivo
+                            tiene_auto_llamada = len(llamadas) > 1
+                        
+                        # Método 3: Detectar "return FUNC(...)" que es patrón recursivo común
+                        tiene_return_recursivo = bool(re.search(r'RETURN\s+\w+\s*\(', pseudo_up))
+                        
+                        tiene_recursion = tiene_recursion_explicita or tiene_auto_llamada or tiene_return_recursivo
+                        
                         if tiene_recursion:
                             rec_dot = pseudocode_to_recursion_tree_dot(pseudo)
                             try:

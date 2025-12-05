@@ -1,0 +1,71 @@
+@startuml Diagrama de Secuencia - Análisis de Algoritmo
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam sequenceMessageAlign center
+
+title 5.4 Diagrama de Secuencia - Análisis de Algoritmo
+
+actor Usuario
+participant "Webapp\n(Streamlit)" as webapp
+participant "Parser" as parser
+participant "Validator" as validator
+participant "Complexity\nAnalyzer" as complexity
+participant "ExecutionTracer" as tracer
+participant "DiagramGenerator" as diagram
+
+Usuario -> webapp : Ingresa código/descripción
+activate webapp
+
+webapp -> parser : analizar_codigo(texto)
+activate parser
+parser -> parser : detectar_modo()
+parser -> parser : tokenizar()
+parser --> webapp : estructura_parseada
+deactivate parser
+
+webapp -> validator : validar(estructura)
+activate validator
+validator -> validator : buscar_template()
+validator -> validator : match_pattern()
+validator --> webapp : resultado_validacion
+deactivate validator
+
+alt Algoritmo válido
+    webapp -> complexity : analizar(algoritmo)
+    activate complexity
+    
+    complexity -> complexity : determinar_tecnica()
+    
+    alt Recursivo
+        complexity -> complexity : aplicar_teorema_maestro()
+    else Iterativo
+        complexity -> complexity : conteo_iteraciones()
+    else Divide y Vencerás
+        complexity -> complexity : analisis_recurrencia()
+    end
+    
+    complexity --> webapp : complejidad_calculada
+    deactivate complexity
+    
+    webapp -> tracer : trazar(algoritmo, n=10)
+    activate tracer
+    tracer -> tracer : simular_pasos()
+    tracer -> tracer : medir_tiempos()
+    tracer --> webapp : traza_ejecucion
+    deactivate tracer
+    
+    webapp -> diagram : generar_arbol(algoritmo)
+    activate diagram
+    diagram -> diagram : construir_graphviz()
+    diagram --> webapp : arbol_svg
+    deactivate diagram
+    
+    webapp --> Usuario : Mostrar resultados\n(Patrón, Traza, Árboles)
+else Algoritmo no reconocido
+    webapp --> Usuario : Error: "Algoritmo no reconocido"
+end
+
+deactivate webapp
+
+@enduml

@@ -1,0 +1,25 @@
+ALGORITMO:			
+	int function XXX21(n)    		
+	begin		
+	 if  n = 0 then		
+	  begin		
+	   return 1    		
+	  end		
+	 else    		
+	  begin		
+	    return XXX22(n-1)		
+	  end		
+	end		
+			
+			
+	int function XXX22(n)    		
+	begin		
+	 if  n = 0 then		
+	  begin		
+	   return 0    		
+	  end		
+	 else		
+	  begin		
+	    return XXX21(n-1)		
+	 end		
+	end		

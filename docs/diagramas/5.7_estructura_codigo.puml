@@ -1,0 +1,71 @@
+@startuml Estructura del Código y Organización
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 5.7 Estructura del Código y Organización
+
+salt
+{
+    {T
+        + <&folder> AnalizadorComplejidades/
+        ++ <&file> requirements.txt         | Dependencias del proyecto
+        ++ <&file> README.md               | Documentación principal
+        ++ <&file> GUIA_ENTREGA.md        | Guía de entrega
+        ++ <&file> RESUMEN_PROYECTO.md    | Resumen ejecutivo
+        ++ <&folder> src/                  | **Código fuente principal**
+        +++ <&file> __init__.py           | Inicializador del paquete
+        +++ <&file> main.py               | Punto de entrada CLI
+        +++ <&file> gui.py                | Interfaz gráfica desktop
+        +++ <&file> parser.py             | Analizador léxico/sintáctico
+        +++ <&file> validator.py          | Validación y templates (40+)
+        +++ <&file> complexity.py         | Motor de análisis
+        +++ <&folder> utils/              | **Módulos utilitarios**
+        ++++ <&file> __init__.py          | Inicializador
+        ++++ <&file> diagram.py           | Generador de árboles
+        ++++ <&file> tracer.py            | Trazador de ejecución
+        ++++ <&file> text.py              | Utilidades de texto
+        ++ <&folder> webapp/               | **Aplicación web Streamlit**
+        +++ <&file> app.py                | Aplicación principal (2400+ líneas)
+        +++ <&file> chatbot.py            | Lógica del chatbot
+        +++ <&folder> components/         | **Componentes reutilizables**
+        ++++ <&file> gemini_client.py     | Cliente API Gemini
+        ++++ <&file> algorithms.py        | Definiciones de algoritmos
+        ++++ <&file> charts.py            | Gráficos Plotly
+        ++++ <&file> examples.py          | Cargador de ejemplos
+        ++++ <&file> styles.py            | Estilos CSS
+        ++++ <&file> tracing.py           | Trazado avanzado
+        ++ <&folder> tests/                | **Pruebas y ejemplos**
+        +++ <&file> test_algorithms.py    | Pruebas unitarias
+        +++ <&folder> ejemplos/           | **40+ archivos de ejemplo**
+        ++++ <&file> quicksort.txt        | Ejemplo QuickSort
+        ++++ <&file> merge_sort.txt       | Ejemplo MergeSort
+        ++++ <&file> fibonacci_*.txt      | Ejemplos Fibonacci
+        ++++ <&file> dijkstra.txt         | Ejemplo Dijkstra
+        ++++ <&file> ...                  | (40+ ejemplos más)
+        ++ <&folder> docs/                 | **Documentación**
+        +++ <&file> INFORME_FINAL.md      | Informe final del proyecto
+        +++ <&file> manual_usuario.md     | Manual de usuario
+        +++ <&file> manual_tecnico.md     | Manual técnico
+        +++ <&file> informe_tecnico.md    | Informe técnico
+        +++ <&file> gramática.md          | Gramática del lenguaje
+        +++ <&folder> diagramas/          | **Diagramas PlantUML**
+        ++++ <&file> 5.1_patron_*.puml    | Patrón arquitectónico
+        ++++ <&file> 5.2_justificacion.puml | Justificación diseño
+        ++++ <&file> 5.3_arquitectura.puml | Diagrama arquitectura
+        ++++ <&file> ...                  | (20+ diagramas)
+        ++ <&folder> build/                | **Ejecutables**
+        +++ <&folder> ejecutable/         | Versión compilada
+    }
+}
+
+note bottom
+  **Estadísticas del Proyecto**
+  - ~3500 líneas de código Python
+  - 40+ templates de algoritmos
+  - 40+ archivos de ejemplo
+  - 20+ diagramas PlantUML
+  - 6 módulos principales
+end note
+
+@enduml

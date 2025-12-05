@@ -1,0 +1,10 @@
+Algoritmo Prueba5 ( n)
+begin
+for i <- 0 to n  do
+  begin
+    print ( i)
+    if (i mod2) = 0  then
+     begin
+       print ( "Par")
+     end
+end

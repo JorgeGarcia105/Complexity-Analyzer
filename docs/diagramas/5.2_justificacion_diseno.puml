@@ -1,0 +1,24 @@
+@startuml Justificación del Diseño
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 5.2 Justificación del Diseño
+
+' Tabla de principios
+salt
+{#
+    **Principio** | **Aplicación en el Sistema**
+    ==
+    Separación de responsabilidades | Cada módulo tiene una función específica:\nParser solo parsea, Validator solo valida, etc.
+    --
+    Escalabilidad | Nuevas técnicas de análisis se agregan\nsin modificar módulos existentes
+    --
+    Extensibilidad | Templates de algoritmos en diccionario\nfácilmente ampliable (40+ templates)
+    --
+    Interoperabilidad LLM | Cliente Gemini aislado permite cambiar\nde proveedor sin afectar el core
+    --
+    Testabilidad | Módulos independientes permiten\npruebas unitarias aisladas
+}
+
+@enduml

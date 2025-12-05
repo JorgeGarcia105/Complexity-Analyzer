@@ -1,0 +1,12 @@
+ALGORITMO:			
+	function XXX3(a, b)    		
+	{		
+	if  b = 0 then 		
+	 begin		
+	          return a   	 	
+	  end		
+	else		
+	  begin		
+	     return XXX3(b, a MOD b)		
+	  end		
+	}		

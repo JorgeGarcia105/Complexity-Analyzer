@@ -1,0 +1,46 @@
+@startuml patron_arquitectonico
+
+skinparam backgroundColor #FEFEFE
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam packageStyle rectangle
+
+title 5.1 Patron Arquitectonico Adoptado - Arquitectura por Capas
+
+package "CAPA DE PRESENTACION" #E3F2FD {
+    rectangle "Webapp (Streamlit)" as WEB #BBDEFB
+    rectangle "CLI (main.py)" as CLI #BBDEFB
+}
+
+package "CAPA DE PROCESAMIENTO" #E8F5E9 {
+    rectangle "Parser" as PARSER #C8E6C9
+    rectangle "Validator" as VALIDATOR #C8E6C9
+    rectangle "Complexity" as COMPLEXITY #C8E6C9
+    
+    PARSER -right-> VALIDATOR : AST
+    VALIDATOR -right-> COMPLEXITY : PatternMatch
+}
+
+package "CAPA DE UTILIDADES" #FFF3E0 {
+    rectangle "Diagram" as DIAGRAM #FFE0B2
+    rectangle "Tracer" as TRACER #FFE0B2
+    rectangle "Text" as TEXT #FFE0B2
+}
+
+package "CAPA DE INTEGRACION" #FCE4EC {
+    rectangle "Gemini Client (LLM)" as LLM #F8BBD9
+}
+
+WEB -down-> PARSER
+CLI -down-> PARSER
+
+COMPLEXITY -down-> DIAGRAM
+COMPLEXITY -down-> TRACER
+PARSER -down-> TEXT
+
+COMPLEXITY .down.> LLM : validacion opcional
+
+note bottom of VALIDATOR
+  Pipeline: Parser -> Validator -> Complexity
+end note
+
+@enduml

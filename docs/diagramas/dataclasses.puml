@@ -1,0 +1,89 @@
+@startuml Dataclasses
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam classAttributeIconSize 0
+
+title 5.2 Dataclasses del Sistema
+
+package "Modelos de Datos" #FFF3E0 {
+    
+    class ComplexityResult <<dataclass>> {
+        + O: str
+        + Theta: str
+        + Omega: str
+        + metodo: str
+        + explicacion: str
+        + pasos: List<str>
+    }
+    
+    class Template <<dataclass>> {
+        + nombre: str
+        + patrones: Iterable<str>
+        + complejidad_esperada: str
+        + descripcion: str
+        + tecnica: str
+    }
+    
+    class PatternMatch <<dataclass>> {
+        + nombre: str
+        + confianza: float
+        + complejidad_esperada: str
+        + tecnica: str
+        + patrones_encontrados: List<str>
+    }
+    
+    class ExecutionStep <<dataclass>> {
+        + paso: int
+        + linea: int
+        + operacion: str
+        + variables: Dict
+        + costo_acumulado: float
+        + profundidad: int
+        + tipo: str
+    }
+    
+    class RecurrenceInfo <<dataclass>> {
+        + tipo: str
+        + a: int
+        + b: int
+        + f_n: str
+        + caso_maestro: int
+    }
+    
+    class CallStackFrame <<dataclass>> {
+        + nombre_funcion: str
+        + parametros: Dict
+        + linea_llamada: int
+        + profundidad: int
+    }
+    
+    class ParserConfig <<dataclass>> {
+        + mode: InputMode
+        + normalize: bool
+        + detect_language: bool
+    }
+    
+}
+
+' Relaciones entre dataclasses
+ComplexityResult ..> RecurrenceInfo : contiene
+PatternMatch ..> Template : deriva de
+ExecutionStep ..> CallStackFrame : relacionado
+
+note right of ComplexityResult
+  Resultado principal del análisis
+  con las tres notaciones asintóticas
+end note
+
+note right of Template
+  Plantilla para matching
+  de algoritmos conocidos
+end note
+
+note right of ExecutionStep
+  Paso individual en la
+  traza de ejecución
+end note
+
+@enduml

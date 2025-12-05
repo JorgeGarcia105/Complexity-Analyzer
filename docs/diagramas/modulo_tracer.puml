@@ -1,0 +1,101 @@
+@startuml Módulo Tracer Detallado
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title 3.5 Módulo Tracer (src/utils/tracer.py)
+
+package "Tracer" #F3E5F5 {
+    
+    enum StepType {
+        DECLARACION
+        ASIGNACION
+        CICLO
+        FIN_CICLO
+        CONDICIONAL
+        LLAMADA
+        RETORNO
+        OPERACION
+        ESTRUCTURA
+    }
+    
+    class ExecutionStep <<dataclass>> {
+        + paso: int
+        + linea: int
+        + operacion: str
+        + variables: Dict<str, Any>
+        + costo_acumulado: float
+        + tiempo_paso: float
+        + explicacion: str
+        + profundidad: int
+        + tipo: StepType
+    }
+    
+    class CallStackFrame <<dataclass>> {
+        + nombre_funcion: str
+        + parametros: Dict<str, Any>
+        + linea_llamada: int
+        + profundidad: int
+        + tiempo_inicio: float
+    }
+    
+    class ExecutionTracer {
+        - pasos: List<ExecutionStep>
+        - variables: Dict<str, Any>
+        - pila_llamadas: List<CallStackFrame>
+        - tiempo_inicio: float
+        - COSTOS_BASE: Dict<str, int>
+        ==
+        **Métodos públicos**
+        ..
+        + trace(pseudocode: str, input_values: Dict): List<ExecutionStep>
+        + generar_pila_llamadas(pseudocode: str, n: int): str
+        + generar_tabla_html(pasos: List): str
+        + get_resumen_tiempos(): Dict
+        ==
+        **Métodos privados**
+        ..
+        - _procesar_linea(linea: str, num: int): ExecutionStep
+        - _simular_trabajo(tipo: StepType): float
+        - _actualizar_variables(operacion: str): None
+        - _push_llamada(nombre: str, params: Dict): None
+        - _pop_llamada(): CallStackFrame
+    }
+    
+    ExecutionTracer --> ExecutionStep : genera
+    ExecutionTracer --> CallStackFrame : gestiona
+    ExecutionTracer --> StepType : usa
+}
+
+note right of ExecutionStep
+    **Tipos de paso (StepType):**
+    
+    • DECLARACION: Inicio algoritmo
+    • ASIGNACION: Variable ← valor
+    • CICLO: PARA/MIENTRAS
+    • FIN_CICLO: Fin de iteración
+    • CONDICIONAL: SI/SINO
+    • LLAMADA: Llamada recursiva
+    • RETORNO: Return valor
+    • OPERACION: Cálculo
+    • ESTRUCTURA: Cola/Pila ops
+end note
+
+note bottom of ExecutionTracer
+    **Costos base por tipo (μs):**
+    
+    | Tipo        | Costo |
+    |-------------|-------|
+    | DECLARACION | 1     |
+    | ASIGNACION  | 2     |
+    | CONDICIONAL | 3     |
+    | ESTRUCTURA  | 4     |
+    | CICLO       | 5     |
+    | LLAMADA     | 15    |
+    | RETORNO     | 2     |
+    
+    Los tiempos son mediciones
+    REALES proporcionales al costo.
+end note
+
+@enduml

@@ -1,0 +1,74 @@
+@startuml manejo_errores
+
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam shadowing true
+
+skinparam rectangle {
+    BackgroundColor #FFFFFF
+    BorderColor #333333
+    BorderThickness 2
+}
+
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #FBC02D
+}
+
+title <size:18>5.6 Manejo de Errores y Validacion</size>\n<size:12>Sistema de validacion en 3 niveles</size>
+
+rectangle "<size:14><b>NIVEL 1</b></size>\n<b>Validacion Sintactica</b>\n\n<color:#D32F2F>Error:</color> Entrada vacia\n<color:#FFA000>Warning:</color> Formato no reconocido" as N1 #E3F2FD
+
+rectangle "<size:14><b>NIVEL 2</b></size>\n<b>Validacion Semantica</b>\n\n<color:#D32F2F>Error:</color> Ciclo sin limite\n<color:#D32F2F>Error:</color> Recursion sin caso base\n<color:#FFA000>Warning:</color> Posible ciclo infinito" as N2 #C8E6C9
+
+rectangle "<size:14><b>NIVEL 3</b></size>\n<b>Validacion por LLM</b>\n\n<color:#1976D2>Info:</color> Sin API Key\n<color:#FFA000>Warning:</color> Discrepancia detectada\n<color:#388E3C>OK:</color> Resultado confirmado" as N3 #FFE0B2
+
+N1 -[#1565C0,bold]-> N2 : <color:#1565C0>pasa validacion</color>
+N2 -[#1565C0,bold]-> N3 : <color:#1565C0>pasa validacion</color>
+
+note right of N1
+  <b>Funcion:</b> validar_sintaxis(texto)
+  
+  <b>Verifica:</b>
+  - Texto no vacio
+  - Palabras clave presentes
+    (ALGORITMO, INICIO, FIN)
+  - Formato basico correcto
+  
+  <b>Accion si falla:</b>
+  Intenta analisis generico
+end note
+
+note right of N2
+  <b>Funcion:</b> validar_estructuras(ast)
+  
+  <b>Verifica:</b>
+  - Ciclos FOR/WHILE con limites
+  - Llamadas recursivas con caso base
+  - No hay ciclos infinitos
+  
+  <b>Accion si falla:</b>
+  Detiene el analisis
+end note
+
+note right of N3
+  <b>Funcion:</b> validar_con_llm(resultado)
+  
+  <b>Proceso:</b>
+  - Envia resultado a Gemini API
+  - Compara con analisis propio
+  - Si hay discrepancia: advertencia
+  
+  <b>Accion final:</b>
+  Usuario decide que resultado aceptar
+end note
+
+legend bottom
+  |<#FFCDD2> <color:#D32F2F><b>Error</b></color> | Detiene el proceso |
+  |<#FFF9C4> <color:#FFA000><b>Warning</b></color> | Continua con advertencia |
+  |<#BBDEFB> <color:#1976D2><b>Info</b></color> | Informativo |
+  |<#C8E6C9> <color:#388E3C><b>OK</b></color> | Validacion exitosa |
+endlegend
+
+@enduml

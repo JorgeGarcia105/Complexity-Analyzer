@@ -1,0 +1,82 @@
+@startuml Estados del Sistema
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title Diagrama de Estados del Sistema
+
+[*] --> Inicio
+
+state "Inicio" as Inicio {
+    Inicio : Sistema listo
+    Inicio : Esperando entrada
+}
+
+Inicio --> Entrada : Usuario ingresa algo
+
+state "Entrada" as Entrada {
+    state "Pseudocódigo directo" as E1
+    state "Archivo .txt" as E2
+    state "Ejemplo predefinido" as E3
+    
+    E1 --> Validando
+    E2 --> Validando
+    E3 --> Validando
+}
+
+state "Validando" as Validando {
+    Validando : Verificar sintaxis
+    Validando : Verificar estructura
+}
+
+Validando --> Error : Entrada inválida
+Validando --> Analizando : Entrada válida
+
+state "Error" as Error {
+    Error : Mostrar mensaje
+    Error : Sugerir corrección
+}
+
+Error --> Inicio : Usuario corrige
+
+state "Analizando" as Analizando {
+    state "Parsing" as A1
+    state "Detección patrones" as A2
+    state "Cálculo complejidad" as A3
+    state "Generación diagramas" as A4
+    
+    A1 --> A2 : AST generado
+    A2 --> A3 : Patrones detectados
+    A3 --> A4 : Complejidad calculada
+}
+
+Analizando --> Resultado : Análisis completo
+Analizando --> ValidandoLLM : Usuario activa IA
+
+state "ValidandoLLM" as ValidandoLLM {
+    ValidandoLLM : Enviar a Gemini
+    ValidandoLLM : Esperar respuesta
+}
+
+ValidandoLLM --> Resultado : Validación recibida
+ValidandoLLM --> Resultado : Timeout/Error API
+
+state "Resultado" as Resultado {
+    Resultado : Mostrar O, Ω, Θ
+    Resultado : Mostrar visualizaciones
+    Resultado : Mostrar justificación
+}
+
+Resultado --> ChatIA : Usuario inicia chat
+Resultado --> Inicio : Nuevo análisis
+
+state "ChatIA" as ChatIA {
+    ChatIA : Conversación activa
+    ChatIA : Responder preguntas
+}
+
+ChatIA --> Resultado : Cerrar chat
+
+Resultado --> [*] : Salir
+
+@enduml

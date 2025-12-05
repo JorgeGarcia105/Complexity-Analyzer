@@ -1,0 +1,66 @@
+@startuml Arquitectura del Sistema
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle rectangle
+
+title Arquitectura del Analizador de Complejidades Algorítmicas
+
+package "Capa de Presentación" #E3F2FD {
+    [Webapp Streamlit\n(app.py)] as WEB
+    [CLI\n(main.py)] as CLI
+    [Archivos .txt\n(ejemplos/)] as FILES
+}
+
+package "Capa de Procesamiento" #E8F5E9 {
+    [Parser\nTokenización y\nNormalización] as PARSER
+    [Validator\nDetección de\nPatrones] as VALIDATOR
+    [Complexity\nAnálisis y\nCálculo] as ANALYZER
+}
+
+package "Capa de Utilidades" #FFF3E0 {
+    [Tracer\nTraza Paso a Paso\nTiempos Reales] as TRACER
+    [Diagram\nÁrboles y Grafos\nGraphviz] as DIAGRAM
+    [Charts\nGráficas\nPlotly] as CHARTS
+}
+
+package "Capa de Integración" #FCE4EC {
+    [Gemini Client\nValidación IA\nChat Bot] as LLM
+}
+
+package "Almacenamiento" #F3E5F5 {
+    [Ejemplos\n40+ algoritmos] as EXAMPLES
+    [Documentación\nManuales] as DOCS
+}
+
+package "Salida" #ECEFF1 {
+    [Resultado\nO, Ω, Θ] as RESULT
+    [Visualizaciones\nÁrboles, Grafos] as VISUAL
+}
+
+' Conexiones de entrada
+WEB --> PARSER
+CLI --> PARSER
+FILES --> PARSER
+
+' Pipeline de procesamiento
+PARSER --> VALIDATOR : AST
+VALIDATOR --> ANALYZER : PatternMatch
+
+' Conexiones a utilidades
+ANALYZER --> TRACER
+ANALYZER --> DIAGRAM
+ANALYZER --> CHARTS
+ANALYZER ..> LLM : opcional
+
+' Conexiones de almacenamiento
+EXAMPLES --> PARSER
+DOCS --> WEB
+
+' Conexiones de salida
+TRACER --> RESULT
+DIAGRAM --> VISUAL
+CHARTS --> VISUAL
+LLM --> RESULT
+
+@enduml

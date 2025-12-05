@@ -1,0 +1,76 @@
+@startuml Técnicas de Análisis
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title Selección de Técnica de Análisis
+
+start
+
+:Recibir pseudocódigo;
+
+if (¿Contiene recursión?) then (sí)
+    if (¿Es divide y vencerás?\nT(n) = aT(n/b) + f(n)) then (sí)
+        :Aplicar **Teorema Maestro**;
+        
+        if (f(n) = O(n^(log_b(a)-ε))) then (Caso 1)
+            :T(n) = Θ(n^log_b(a));
+        elseif (f(n) = Θ(n^log_b(a))) then (Caso 2)
+            :T(n) = Θ(n^log_b(a) · log n);
+        else (Caso 3)
+            :T(n) = Θ(f(n));
+        endif
+        
+    else (no)
+        :Construir **Árbol de Recursión**;
+        :Sumar costos por nivel;
+        :Calcular número de niveles;
+        :T(n) = Σ costos de todos los niveles;
+    endif
+    
+else (no)
+    
+    if (¿Es algoritmo de grafos?) then (sí)
+        :Aplicar **Análisis de Grafos**;
+        :Identificar V (vértices) y E (aristas);
+        
+        switch (Tipo de algoritmo)
+        case (BFS/DFS)
+            :O(V + E);
+        case (Dijkstra con heap)
+            :O((V + E) log V);
+        case (Floyd-Warshall)
+            :O(V³);
+        endswitch
+        
+    elseif (¿Es programación dinámica?) then (sí)
+        :Aplicar **Análisis DP**;
+        :Identificar subproblemas;
+        :Calcular tamaño de tabla;
+        :O(subproblemas × costo por subproblema);
+        
+    else (no)
+        :Aplicar **Conteo de Operaciones**;
+        
+        :Identificar ciclos anidados;
+        
+        if (¿Ciclos simples?) then (sí)
+            :O(n) por ciclo;
+        elseif (¿Ciclos anidados?) then (sí)
+            :O(n²), O(n³), ...;
+        elseif (¿Ciclo logarítmico?\ni = i * 2) then (sí)
+            :O(log n);
+        else (sin ciclos)
+            :O(1) - Constante;
+        endif
+        
+    endif
+    
+endif
+
+:Generar justificación matemática;
+:Calcular O, Ω, Θ;
+
+stop
+
+@enduml

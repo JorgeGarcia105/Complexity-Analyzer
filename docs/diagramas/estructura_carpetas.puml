@@ -1,0 +1,58 @@
+@startuml Estructura de Carpetas
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title Estructura del Proyecto
+
+salt
+{
+    {T
+        + **AnalizadorComplejidades/**
+        ++ 📂 **src/** | Código fuente principal
+        +++ __init__.py
+        +++ parser.py | Parser de pseudocódigo
+        +++ complexity.py | Motor de análisis (~900 líneas)
+        +++ validator.py | Validación de patrones (40+ templates)
+        +++ main.py | CLI principal
+        +++ gui.py | GUI alternativa
+        +++ 📂 **utils/**
+        ++++ __init__.py
+        ++++ diagram.py | Generación de árboles (Graphviz)
+        ++++ tracer.py | Traza con tiempos reales
+        ++++ real_executor.py | Ejecutor Python real
+        ++++ text.py | Utilidades de texto
+        ++ 📂 **webapp/** | Aplicación Streamlit
+        +++ app.py | Interfaz web (~2500 líneas)
+        +++ 📂 **components/**
+        ++++ __init__.py
+        ++++ styles.py | Constantes de estilos
+        ++++ charts.py | Gráficos Plotly
+        ++++ algorithms.py | Detección de algoritmos
+        ++++ advanced_tracing.py | Seguimiento avanzado
+        ++++ tracing.py | Trazas básicas
+        ++++ gemini_client.py | Cliente API Gemini
+        ++ 📂 **tests/** | Tests unitarios (pytest)
+        +++ test_algorithms.py | 10 tests del pipeline
+        +++ 📂 **ejemplos/** | 40+ archivos de ejemplo
+        ++++ quicksort.txt
+        ++++ merge_sort.txt
+        ++++ dijkstra.txt
+        ++++ ...
+        ++ 📂 **docs/** | Documentación
+        +++ INFORME_FINAL.md
+        +++ manual_usuario.md
+        +++ manual_tecnico.md
+        +++ gramática.md
+        +++ 📂 **diagramas/**
+        ++++ arquitectura.puml
+        ++++ flujo_procesamiento.puml
+        ++++ clases.puml
+        ++ requirements.txt | Dependencias
+        ++ README.md | Documentación principal
+        ++ .env | Variables de entorno (NO versionado)
+        ++ .gitignore
+    }
+}
+
+@enduml

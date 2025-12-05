@@ -1,0 +1,115 @@
+@startuml Diagrama de Clases
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam classAttributeIconSize 0
+
+title Diagrama de Clases del Sistema
+
+package "src" {
+    
+    class NaturalLanguageParser {
+        - keywords: List[str]
+        - patterns: Dict[str, str]
+        + to_pseudocode(texto: str, mode: InputMode): str
+        + _parece_pseudocodigo(texto: str): bool
+        + _normalizar(texto: str): str
+        + _extraer_estructuras(texto: str): List[str]
+    }
+    
+    class AlgorithmValidator {
+        - templates: List[Template]
+        + match_template(pseudocode: str): Optional[str]
+        + match_template_detailed(pseudocode: str): Optional[PatternMatch]
+        + get_all_matches(pseudocode: str): List[PatternMatch]
+        + _calculate_score(pseudocode: str, template: Template): float
+    }
+    
+    class ComplexityAnalyzer {
+        - techniques: List[Technique]
+        + analyze(pseudocode: str): Dict
+        + _detect_loops(code: str): int
+        + _detect_recursion(code: str): bool
+        + _apply_master_theorem(a: int, b: int, f: str): str
+        + _count_operations(code: str): str
+        + _analyze_graph_algorithm(code: str): str
+    }
+    
+    class ExecutionTracer {
+        - steps: List[TraceStep]
+        - variables: Dict[str, Any]
+        + trace(pseudocode: str, inputs: Dict): List[TraceStep]
+        + _simular_trabajo(tipo: str): float
+        + generar_pila_llamadas(code: str): str
+    }
+    
+    class DiagramGenerator {
+        + pseudocode_to_flowchart_dot(code: str): str
+        + pseudocode_to_recursion_tree_dot(code: str): str
+        + generate_nqueens_tree(n: int, max_nodes: int): str
+        + generate_knapsack_tree(items: List, capacity: int): str
+    }
+    
+}
+
+package "webapp/components" {
+    
+    class GeminiClient {
+        - api_key: str
+        - model: GenerativeModel
+        + __init__(api_key: str)
+        + validate_analysis(pseudocode: str, analysis: Dict): str
+        + chat(message: str, history: List): str
+        + _build_prompt(context: str, query: str): str
+    }
+    
+    class ChartGenerator {
+        + create_complexity_chart(complexities: List): Figure
+        + create_comparison_chart(data: Dict): Figure
+        + create_time_breakdown(steps: List): Figure
+    }
+    
+}
+
+package "dataclasses" {
+    
+    class Template <<dataclass>> {
+        + nombre: str
+        + patrones: Iterable[str]
+        + complejidad_esperada: str
+        + tecnica: str
+        + descripcion: str
+    }
+    
+    class PatternMatch <<dataclass>> {
+        + nombre: str
+        + confianza: float
+        + complejidad_esperada: str
+        + tecnica: str
+        + descripcion: str
+    }
+    
+    class TraceStep <<dataclass>> {
+        + paso: int
+        + linea: int
+        + tipo: str
+        + operacion: str
+        + variables: Dict
+        + tiempo_paso: float
+        + costo_acumulado: float
+    }
+    
+}
+
+' Relaciones
+NaturalLanguageParser --> AlgorithmValidator : usa
+AlgorithmValidator --> ComplexityAnalyzer : usa
+ComplexityAnalyzer --> ExecutionTracer : usa
+ComplexityAnalyzer --> DiagramGenerator : usa
+ComplexityAnalyzer ..> GeminiClient : opcional
+
+AlgorithmValidator --> Template : contiene
+AlgorithmValidator --> PatternMatch : retorna
+ExecutionTracer --> TraceStep : genera
+
+@enduml

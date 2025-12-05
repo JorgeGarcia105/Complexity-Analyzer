@@ -1,0 +1,75 @@
+@startuml Flujo de Datos
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+
+title Flujo de Datos del Pipeline de Análisis
+
+|Usuario|
+start
+:Ingresa pseudocódigo\no selecciona ejemplo;
+
+|Parser|
+:Tokenización del texto;
+:Normalización\n(mayúsculas, tildes);
+:Extracción de estructuras;
+:Genera AST simplificado;
+
+|Validator|
+:Compara contra 40+ templates;
+:Calcula score de coincidencia;
+if (Score > 0.7?) then (sí)
+    :Retorna PatternMatch;
+else (no)
+    :Retorna None\n(análisis genérico);
+endif
+
+|Analyzer|
+:Selecciona técnica apropiada;
+
+switch (Tipo de algoritmo?)
+case (Divide y Vencerás)
+    :Aplica Teorema Maestro;
+    :T(n) = aT(n/b) + f(n);
+case (Recursión)
+    :Construye árbol de recursión;
+    :Suma costos por nivel;
+case (Iterativo)
+    :Conteo de operaciones;
+    :Multiplica niveles de ciclos;
+case (Grafos)
+    :Análisis O(V+E);
+case (DP)
+    :Identifica subproblemas;
+endswitch
+
+:Calcula O, Ω, Θ;
+:Genera justificación;
+
+|Utilidades|
+fork
+    :Tracer\nSimula ejecución paso a paso;
+    :Mide tiempos reales (μs);
+fork again
+    :Diagram\nGenera árbol de recursión;
+    :Genera diagrama de flujo;
+fork again
+    :Charts\nCrea gráfica de crecimiento;
+end fork
+
+|LLM (opcional)|
+if (Validación activada?) then (sí)
+    :Envía a Gemini API;
+    :Recibe validación + explicación;
+else (no)
+endif
+
+|Usuario|
+:Muestra resultado completo;
+:Complejidad: O(n log n);
+:Técnica: Teorema Maestro;
+:Visualizaciones interactivas;
+
+stop
+
+@enduml

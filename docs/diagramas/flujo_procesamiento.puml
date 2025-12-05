@@ -1,0 +1,63 @@
+@startuml Flujo de Procesamiento
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam sequenceMessageAlign center
+
+title Flujo de Procesamiento del Análisis
+
+actor Usuario as U
+participant "Webapp\nStreamlit" as W
+participant "Parser\nparser.py" as P
+participant "Validator\nvalidator.py" as V
+participant "Complexity\ncomplexity.py" as C
+participant "Diagram\ndiagram.py" as D
+participant "LLM\nGemini API" as L
+
+U -> W : Ingresa pseudocódigo
+activate W
+
+W -> P : Normaliza entrada
+activate P
+P --> W : Texto normalizado
+deactivate P
+
+W -> V : Detecta patrones
+activate V
+V -> V : Match contra 40+ templates
+V --> W : PatternMatch o None
+deactivate V
+
+W -> C : Aplica técnicas de análisis
+activate C
+
+alt Teorema Maestro aplicable
+    C -> C : Detecta T(n) = aT(n/b) + f(n)
+    C -> C : Aplica casos 1, 2 o 3
+else Recursión detectada
+    C -> C : Construye árbol de recursión
+    C -> C : Suma costos por nivel
+else Ciclos anidados
+    C -> C : Cuenta iteraciones
+    C -> C : Multiplica niveles
+end
+
+C --> W : {O, Ω, Θ, técnica, justificación}
+deactivate C
+
+W -> D : Genera visualizaciones
+activate D
+D --> W : Árbol DOT, Gráficas
+deactivate D
+
+opt Validación LLM activada
+    W -> L : Solicita validación
+    activate L
+    L --> W : Confirma/corrige + explicación
+    deactivate L
+end
+
+W --> U : Muestra análisis completo
+deactivate W
+
+@enduml

@@ -1,0 +1,66 @@
+@startuml Casos de Uso
+
+!theme cerulean
+skinparam backgroundColor #FEFEFE
+skinparam actorStyle awesome
+
+title Diagrama de Casos de Uso
+
+left to right direction
+
+actor "Estudiante" as estudiante
+actor "Docente" as docente
+actor "Gemini API" as gemini <<sistema>>
+
+rectangle "Analizador de Complejidades" {
+    
+    usecase "Ingresar pseudocódigo" as UC1
+    usecase "Cargar archivo .txt" as UC2
+    usecase "Seleccionar ejemplo" as UC3
+    usecase "Analizar complejidad" as UC4
+    usecase "Ver traza paso a paso" as UC5
+    usecase "Visualizar árbol de recursión" as UC6
+    usecase "Visualizar diagrama de flujo" as UC7
+    usecase "Validar con IA" as UC8
+    usecase "Chat con asistente" as UC9
+    usecase "Ver gráfica de crecimiento" as UC10
+    usecase "Ejecutar benchmark" as UC11
+    
+}
+
+' Relaciones estudiante
+estudiante --> UC1
+estudiante --> UC2
+estudiante --> UC3
+estudiante --> UC4
+estudiante --> UC5
+estudiante --> UC6
+estudiante --> UC9
+
+' Relaciones docente
+docente --> UC1
+docente --> UC2
+docente --> UC3
+docente --> UC4
+docente --> UC7
+docente --> UC10
+docente --> UC11
+
+' Relaciones entre casos de uso
+UC1 ..> UC4 : <<include>>
+UC2 ..> UC4 : <<include>>
+UC3 ..> UC4 : <<include>>
+
+UC4 ..> UC5 : <<extend>>
+UC4 ..> UC6 : <<extend>>
+UC4 ..> UC7 : <<extend>>
+UC4 ..> UC10 : <<extend>>
+
+UC8 ..> UC4 : <<extend>>
+UC9 ..> UC4 : <<extend>>
+
+' Relación con sistema externo
+UC8 --> gemini
+UC9 --> gemini
+
+@enduml

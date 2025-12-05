@@ -13,7 +13,7 @@
 **Asignatura:** Análisis y Diseño de Algoritmos  
 **Versión:** 3.0 · Diciembre 2025
 
-[🚀 Demo Rápida](#-demostración-rápida) · [📦 Instalación](#-instalación-paso-a-paso) · [📖 Documentación](#-cómo-funciona-el-análisis) · [🧪 Tests](#-ejecutar-tests) · [✅ Buenas Prácticas](#-buenas-prácticas-de-programación)
+[🚀 Demo Rápida](#-demostración-rápida) · [📦 Instalación](#-instalación-paso-a-paso) · [📖 Documentación](#-cómo-funciona-el-análisis) · [🧪 Tests](#-ejecutar-tests) · [📄 Informe Final](docs/INFORME_FINAL.md)
 
 </div>
 
